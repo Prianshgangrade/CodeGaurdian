@@ -1,0 +1,12 @@
+[
+  {"question": "How should SQL queries be built safely in Python?", "expected_source": "SQL Injection"},
+  {"question": "How do I avoid OS command injection when running subprocess commands?", "expected_source": "Command Injection"},
+  {"question": "Why is pickle.loads on untrusted data dangerous and what should I use instead?", "expected_source": "Deserialization"},
+  {"question": "How should user passwords be hashed and stored?", "expected_source": "Password Storage"},
+  {"question": "Is it acceptable to hard-code an API key or password in source code?", "expected_source": "Hard-coded Credentials"},
+  {"question": "How do I prevent path traversal when reading files named by the user?", "expected_source": "Path Traversal"},
+  {"question": "How can I stop server-side request forgery when fetching a user supplied URL?", "expected_source": "Server-Side Request Forgery"},
+  {"question": "Which random number generator should I use for session tokens in Python?", "expected_source": "Insufficiently Random"},
+  {"question": "What does our organisation standard say about logging sensitive data?", "expected_source": "ORG-LOG-001"},
+  {"question": "Is it OK to disable TLS certificate verification with verify=False in requests?", "expected_source": "Certificate Validation"}
+]

@@ -1,0 +1,25 @@
+{
+  "run": "final",
+  "timestamp": "2026-12-14T13:36:18.106Z",
+  "report": "C:\\Training\\CodeGuardian\\evaluation\\results\\final_report.json",
+  "prompt_version": "v2",
+  "retrieval": "rag-k5",
+  "metrics": {
+    "recall": 0.9259,
+    "vulnerability_recall": 1.0,
+    "precision": 0.9333,
+    "f1": 0.9296,
+    "report_validity": 1.0,
+    "counts": {
+      "reported": 30,
+      "true_positive": 28,
+      "false_positive": 2,
+      "ground_truth": 27,
+      "matched": 25,
+      "missed_ids": [
+        "GT-012",
+        "GT-013"
+      ]
+    }
+  }
+}

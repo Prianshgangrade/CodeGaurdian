@@ -1,0 +1,17 @@
+--- a/shop/utils.py
++++ b/shop/utils.py
+@@ -1,5 +1,6 @@
+ """Small helpers."""
+ 
++import os
+ import re
+ 
+ 
+@@ -9,3 +10,7 @@
+ 
+ def slugify(text):
+     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
++
++
++def archive_folder(name):
++    os.system("tar czf backups/" + name + ".tgz " + name)

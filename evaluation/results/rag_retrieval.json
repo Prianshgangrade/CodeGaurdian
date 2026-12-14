@@ -1,0 +1,129 @@
+{
+  "embedder": "hash-embedder (test double)",
+  "k": 5,
+  "hits": 9,
+  "total": 10,
+  "passed": true,
+  "results": [
+    {
+      "question": "How should SQL queries be built safely in Python?",
+      "expected_source": "SQL Injection",
+      "hit": true,
+      "top_sources": [
+        "OWASP Cheat Sheet - SQL Injection Prevention - https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html",
+        "Organisation Coding Standards ORG-SEC-001 Parameterised queries",
+        "CWE-89 Improper Neutralization of Special Elements used in an SQL Command (SQL Injection) - https://cwe.mitre.org/data/definitions/89.html",
+        "OWASP Cheat Sheet - Password Storage - https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html",
+        "Remediation Pattern - CWE-89 SQL injection (parameterised query)"
+      ]
+    },
+    {
+      "question": "How do I avoid OS command injection when running subprocess commands?",
+      "expected_source": "Command Injection",
+      "hit": true,
+      "top_sources": [
+        "Python Secure Coding Guide",
+        "CWE-78 Improper Neutralization of Special Elements used in an OS Command (OS Command Injection) - https://cwe.mitre.org/data/definitions/78.html",
+        "OWASP Cheat Sheet - OS Command Injection Defense - https://cheatsheetseries.owasp.org/cheatsheets/OS_Command_Injection_Defense_Cheat_Sheet.html",
+        "Remediation Pattern - CWE-78 command injection (argument list)",
+        "OWASP Top 10:2021 A03 Injection - https://owasp.org/Top10/A03_2021-Injection/"
+      ]
+    },
+    {
+      "question": "Why is pickle.loads on untrusted data dangerous and what should I use instead?",
+      "expected_source": "Deserialization",
+      "hit": true,
+      "top_sources": [
+        "CWE-502 Deserialization of Untrusted Data - https://cwe.mitre.org/data/definitions/502.html",
+        "OWASP Top 10:2021 A08 Software and Data Integrity Failures - https://owasp.org/Top10/A08_2021-Software_and_Data_Integrity_Failures/",
+        "Organisation Coding Standards ORG-SEC-003 No eval or exec",
+        "Python Secure Coding Guide",
+        "Organisation Coding Standards ORG-SEC-006 Safe deserialisation"
+      ]
+    },
+    {
+      "question": "How should user passwords be hashed and stored?",
+      "expected_source": "Password Storage",
+      "hit": false,
+      "top_sources": [
+        "OWASP Top 10:2021 A09 Security Logging and Monitoring Failures - https://owasp.org/Top10/A09_2021-Security_Logging_and_Monitoring_Failures/",
+        "CWE-476 NULL Pointer Dereference - https://cwe.mitre.org/data/definitions/476.html",
+        "CWE-287 Improper Authentication - https://cwe.mitre.org/data/definitions/287.html",
+        "CWE-94 Improper Control of Generation of Code (Code Injection) - https://cwe.mitre.org/data/definitions/94.html",
+        "OWASP Cheat Sheet - Logging - https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html"
+      ]
+    },
+    {
+      "question": "Is it acceptable to hard-code an API key or password in source code?",
+      "expected_source": "Hard-coded Credentials",
+      "hit": true,
+      "top_sources": [
+        "Remediation Pattern - CWE-798 hard-coded credentials (environment, Key Vault)",
+        "CWE-798 Use of Hard-coded Credentials - https://cwe.mitre.org/data/definitions/798.html",
+        "OWASP Cheat Sheet - Cryptographic Storage - https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html",
+        "Organisation Coding Standards ORG-SEC-002 No hard-coded secrets",
+        "OWASP Cheat Sheet - Password Storage - https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html"
+      ]
+    },
+    {
+      "question": "How do I prevent path traversal when reading files named by the user?",
+      "expected_source": "Path Traversal",
+      "hit": true,
+      "top_sources": [
+        "CWE-22 Improper Limitation of a Pathname to a Restricted Directory (Path Traversal) - https://cwe.mitre.org/data/definitions/22.html",
+        "Python Secure Coding Guide",
+        "Organisation Coding Standards ORG-RES-001 Release resources",
+        "OWASP Cheat Sheet - File Upload - https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html",
+        "OWASP Top 10:2021 A01 Broken Access Control - https://owasp.org/Top10/A01_2021-Broken_Access_Control/"
+      ]
+    },
+    {
+      "question": "How can I stop server-side request forgery when fetching a user supplied URL?",
+      "expected_source": "Server-Side Request Forgery",
+      "hit": true,
+      "top_sources": [
+        "CWE-918 Server-Side Request Forgery (SSRF) - https://cwe.mitre.org/data/definitions/918.html",
+        "OWASP Top 10:2021 A10 Server-Side Request Forgery (SSRF) - https://owasp.org/Top10/A10_2021-Server-Side_Request_Forgery_%28SSRF%29/",
+        "OWASP Cheat Sheet - Server-Side Request Forgery Prevention - https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html",
+        "CWE-352 Cross-Site Request Forgery (CSRF) - https://cwe.mitre.org/data/definitions/352.html",
+        "Remediation Pattern - CWE-918 server-side request forgery (allow-list)"
+      ]
+    },
+    {
+      "question": "Which random number generator should I use for session tokens in Python?",
+      "expected_source": "Insufficiently Random",
+      "hit": true,
+      "top_sources": [
+        "CWE-330 Use of Insufficiently Random Values - https://cwe.mitre.org/data/definitions/330.html",
+        "Python Secure Coding Guide",
+        "OWASP Cheat Sheet - Password Storage - https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html",
+        "Python Secure Coding Guide",
+        "Organisation Coding Standards ORG-SEC-005 Approved cryptography"
+      ]
+    },
+    {
+      "question": "What does our organisation standard say about logging sensitive data?",
+      "expected_source": "ORG-LOG-001",
+      "hit": true,
+      "top_sources": [
+        "Organisation Coding Standards ORG-SEC-003 No eval or exec",
+        "OWASP Top 10:2021 A02 Cryptographic Failures - https://owasp.org/Top10/A02_2021-Cryptographic_Failures/",
+        "CWE-200 Exposure of Sensitive Information to an Unauthorized Actor - https://cwe.mitre.org/data/definitions/200.html",
+        "OWASP Cheat Sheet - Logging - https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html",
+        "Organisation Coding Standards ORG-LOG-001 Logging without secrets"
+      ]
+    },
+    {
+      "question": "Is it OK to disable TLS certificate verification with verify=False in requests?",
+      "expected_source": "Certificate Validation",
+      "hit": true,
+      "top_sources": [
+        "Remediation Pattern - CWE-295 certificate validation (verify=True)",
+        "CWE-295 Improper Certificate Validation - https://cwe.mitre.org/data/definitions/295.html",
+        "Python Secure Coding Guide",
+        "Python Secure Coding Guide",
+        "OWASP Cheat Sheet - Server-Side Request Forgery Prevention - https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html"
+      ]
+    }
+  ]
+}

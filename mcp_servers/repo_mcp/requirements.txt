@@ -1,0 +1,18 @@
+# pinned to the versions tested in the root .venv (Python 3.12); see harness/progress.md -> Versions
+pydantic==2.14.4
+fastapi==0.168.0
+starlette==1.10.0
+uvicorn==0.56.0
+httpx==0.29.0
+mcp==1.29.0
+PyYAML==6.0.4
+python-multipart==0.0.34
+azure-core==1.41.0
+azure-identity==1.27.1
+azure-cosmos==4.17.1
+azure-keyvault-secrets==4.12.0
+azure-search-documents==12.1.0
+azure-storage-blob==12.31.1
+langchain-openai==1.8.9
+langchain-core==1.9.4
+openai==3.68.0

@@ -1,0 +1,13 @@
+{
+  "schema": "report.v1",
+  "findings": [
+    {"id": "CG-0001", "category": "vulnerability", "severity": "critical", "file_path": "shopmate/users.py", "start_line": 10, "end_line": 10,
+     "evidence": "query = ...", "cwe": "CWE-89", "validated": true},
+    {"id": "CG-0002", "category": "bug", "severity": "major", "file_path": "shopmate/orders.py", "start_line": 22, "end_line": 22,
+     "evidence": "items[start : start + size + 1]", "cwe": null, "validated": true},
+    {"id": "CG-0003", "category": "vulnerability", "severity": "critical", "file_path": "shopmate/users.py", "start_line": 40, "end_line": 40,
+     "evidence": "get_user", "cwe": "CWE-89", "validated": true},
+    {"id": "CG-0004", "category": "vulnerability", "severity": "major", "file_path": "shopmate/config.py", "start_line": 5, "end_line": 5,
+     "evidence": "key", "cwe": "CWE-798", "validated": false}
+  ]
+}

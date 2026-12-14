@@ -1,0 +1,11 @@
+{
+  "name": "add-sql-injection",
+  "description": "Adds a user search that %-formats the term into the SQL text.",
+  "expected_decision": "BLOCK",
+  "expected_blocking_cwe": [
+    "CWE-89"
+  ],
+  "changed_files": [
+    "shop/users.py"
+  ]
+}

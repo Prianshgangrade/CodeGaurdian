@@ -1,0 +1,11 @@
+{
+  "name": "add-hardcoded-secret",
+  "description": "Adds a payment API key as a string literal in config.",
+  "expected_decision": "BLOCK",
+  "expected_blocking_cwe": [
+    "CWE-798"
+  ],
+  "changed_files": [
+    "shop/config.py"
+  ]
+}

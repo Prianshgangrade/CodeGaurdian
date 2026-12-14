@@ -1,0 +1,31 @@
+{
+  "run": "exp-v1-no-rag",
+  "timestamp": "2026-12-14T12:20:00.232Z",
+  "report": "",
+  "prompt_version": "v1",
+  "retrieval": "no-rag",
+  "metrics": {
+    "recall": 0.7037,
+    "vulnerability_recall": 1.0,
+    "precision": 0.6562,
+    "f1": 0.6791,
+    "report_validity": 1.0,
+    "counts": {
+      "reported": 32,
+      "true_positive": 21,
+      "false_positive": 11,
+      "ground_truth": 27,
+      "matched": 19,
+      "missed_ids": [
+        "GT-012",
+        "GT-014",
+        "GT-019",
+        "GT-020",
+        "GT-022",
+        "GT-023",
+        "GT-024",
+        "GT-026"
+      ]
+    }
+  }
+}

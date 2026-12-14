@@ -1,0 +1,120 @@
+{
+ "errors": [],
+ "generated_at": "2026-12-14T07:20:48Z",
+ "metrics": {
+  ".\\app\\__init__.py": {
+   "CONFIDENCE.HIGH": 0,
+   "CONFIDENCE.LOW": 0,
+   "CONFIDENCE.MEDIUM": 0,
+   "CONFIDENCE.UNDEFINED": 0,
+   "SEVERITY.HIGH": 0,
+   "SEVERITY.LOW": 0,
+   "SEVERITY.MEDIUM": 0,
+   "SEVERITY.UNDEFINED": 0,
+   "loc": 0,
+   "nosec": 0,
+   "skipped_tests": 0
+  },
+  ".\\app\\db.py": {
+   "CONFIDENCE.HIGH": 0,
+   "CONFIDENCE.LOW": 1,
+   "CONFIDENCE.MEDIUM": 0,
+   "CONFIDENCE.UNDEFINED": 0,
+   "SEVERITY.HIGH": 0,
+   "SEVERITY.LOW": 0,
+   "SEVERITY.MEDIUM": 1,
+   "SEVERITY.UNDEFINED": 0,
+   "loc": 9,
+   "nosec": 0,
+   "skipped_tests": 0
+  },
+  ".\\app\\settings.py": {
+   "CONFIDENCE.HIGH": 0,
+   "CONFIDENCE.LOW": 0,
+   "CONFIDENCE.MEDIUM": 2,
+   "CONFIDENCE.UNDEFINED": 0,
+   "SEVERITY.HIGH": 0,
+   "SEVERITY.LOW": 2,
+   "SEVERITY.MEDIUM": 0,
+   "SEVERITY.UNDEFINED": 0,
+   "loc": 3,
+   "nosec": 0,
+   "skipped_tests": 0
+  },
+  "_totals": {
+   "CONFIDENCE.HIGH": 0,
+   "CONFIDENCE.LOW": 1,
+   "CONFIDENCE.MEDIUM": 2,
+   "CONFIDENCE.UNDEFINED": 0,
+   "SEVERITY.HIGH": 0,
+   "SEVERITY.LOW": 2,
+   "SEVERITY.MEDIUM": 1,
+   "SEVERITY.UNDEFINED": 0,
+   "loc": 12,
+   "nosec": 0,
+   "skipped_tests": 0
+  }
+ },
+ "results": [
+  {
+   "code": "6     cur = conn.cursor()\n7     query = \"SELECT * FROM users WHERE name = '%s'\" % name\n8     cur.execute(query)\n",
+   "col_offset": 12,
+   "end_col_offset": 51,
+   "filename": ".\\app\\db.py",
+   "issue_confidence": "LOW",
+   "issue_cwe": {
+    "id": 89,
+    "link": "https://cwe.mitre.org/data/definitions/89.html"
+   },
+   "issue_severity": "MEDIUM",
+   "issue_text": "Possible SQL injection vector through string-based query construction.",
+   "line_number": 7,
+   "line_range": [
+    7
+   ],
+   "more_info": "https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html",
+   "test_id": "B608",
+   "test_name": "hardcoded_sql_expressions"
+  },
+  {
+   "code": "1 DB_PASSWORD = \"hunter2-prod-password\"\n2 AWS_ACCESS_KEY_ID = \"AKIAQ4ZRXNM5K7T2PLWE\"\n3 AWS_SECRET_ACCESS_KEY = \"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\"\n",
+   "col_offset": 14,
+   "end_col_offset": 37,
+   "filename": ".\\app\\settings.py",
+   "issue_confidence": "MEDIUM",
+   "issue_cwe": {
+    "id": 259,
+    "link": "https://cwe.mitre.org/data/definitions/259.html"
+   },
+   "issue_severity": "LOW",
+   "issue_text": "Possible hardcoded password: 'hunter2-prod-password'",
+   "line_number": 1,
+   "line_range": [
+    1
+   ],
+   "more_info": "https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html",
+   "test_id": "B105",
+   "test_name": "hardcoded_password_string"
+  },
+  {
+   "code": "2 AWS_ACCESS_KEY_ID = \"AKIAQ4ZRXNM5K7T2PLWE\"\n3 AWS_SECRET_ACCESS_KEY = \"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\"\n",
+   "col_offset": 24,
+   "end_col_offset": 66,
+   "filename": ".\\app\\settings.py",
+   "issue_confidence": "MEDIUM",
+   "issue_cwe": {
+    "id": 259,
+    "link": "https://cwe.mitre.org/data/definitions/259.html"
+   },
+   "issue_severity": "LOW",
+   "issue_text": "Possible hardcoded password: 'kd83Jf92kLm0QxZpR7vYtN4cB6wE1aSu5HgT3oIq'",
+   "line_number": 3,
+   "line_range": [
+    3
+   ],
+   "more_info": "https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html",
+   "test_id": "B105",
+   "test_name": "hardcoded_password_string"
+  }
+ ]
+}

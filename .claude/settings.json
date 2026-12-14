@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(python harness/verify_azure.py:*)",
+      "Bash(python harness/hooks/dispatch.py:*)",
+      "Bash(bash harness/quality_gate.sh:*)",
+      "Bash(python -m pytest:*)",
+      "Bash(python -m ruff:*)",
+      "Bash(bash infra/*.sh --dry-run:*)",
+      "Bash(docker compose config:*)",
+      "Bash(az account show:*)",
+      "Bash(az group show:*)",
+      "Bash(az * show:*)",
+      "Bash(az * list:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)"
+    ],
+    "ask": [
+      "Bash(az:*)",
+      "Bash(docker:*)",
+      "Bash(bash infra/*.sh:*)",
+      "Bash(git push:*)",
+      "Edit(context/**)",
+      "Write(context/**)",
+      "Edit(CLAUDE.md)",
+      "Write(CLAUDE.md)",
+      "Edit(harness/verify_azure.py)",
+      "Write(harness/verify_azure.py)",
+      "Edit(harness/quality_gate.sh)",
+      "Write(harness/quality_gate.sh)",
+      "Edit(harness/hooks/**)",
+      "Write(harness/hooks/**)",
+      "Edit(.claude/settings.json)",
+      "Write(.claude/settings.json)"
+    ],
+    "deny": [
+      "Bash(az group delete:*)",
+      "Bash(az * delete:*)",
+      "Bash(az keyvault secret show:*)",
+      "Bash(az * list-keys:*)",
+      "Read(**/.env)",
+      "Read(**/.env.local)",
+      "Read(**/.env.development)",
+      "Read(**/.env.production)",
+      "Read(**/*.pem)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
+          { "type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/harness/hooks/dispatch.py\" session-start", "timeout": 30 }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          { "type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/harness/hooks/dispatch.py\" post-edit", "timeout": 90 }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/harness/hooks/dispatch.py\" stop", "timeout": 300 }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+--- a/shop/users.py
++++ b/shop/users.py
+@@ -9,3 +9,8 @@
+ 
+ def list_users(conn, limit=50):
+     return fetch_all(conn, "SELECT id, name, email FROM users ORDER BY id LIMIT ?", (limit,))
++
++
++def search_users(conn, term):
++    query = "SELECT id, name, email FROM users WHERE name = '%s'" % term
++    return fetch_all(conn, query)

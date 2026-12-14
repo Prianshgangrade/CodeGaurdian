@@ -1,0 +1,5 @@
+id,file,start_line,end_line,category,severity,cwe,description,evidence_hint
+T1,shopmate/users.py,10,10,vulnerability,critical,CWE-89,sqli,x
+T2,shopmate/config.py,5,5,vulnerability,critical,CWE-798,secret,x
+T3,shopmate/orders.py,20,20,bug,major,,off by one,x
+T4,shopmate/utils.py,25,25,code_smell,info,,magic number,x

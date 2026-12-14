@@ -1,0 +1,9 @@
+{
+  "name": "select-keyword-but-parameterised",
+  "description": "A SELECT statement with a comment warning about % formatting; fully parameterised.",
+  "expected_decision": "APPROVE",
+  "expected_blocking_cwe": [],
+  "changed_files": [
+    "shop/users.py"
+  ]
+}

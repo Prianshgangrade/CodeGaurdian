@@ -1,0 +1,1176 @@
+{
+  "schema": "report.v1",
+  "report_id": "897677da-80bd-4e94-a1b9-7606ec1adb51",
+  "summary": {
+    "repository": "scratchpad/seeded_git",
+    "ref": "main",
+    "commit": "2cf632bc2a52e8ff0b60bcc2e71dba07a60e86e0",
+    "scan_date": "2026-12-14T13:28:31.421Z",
+    "mode": "full",
+    "tools": [
+      {
+        "name": "semgrep",
+        "version": "unknown"
+      },
+      {
+        "name": "bandit",
+        "version": "unknown"
+      },
+      {
+        "name": "pip-audit",
+        "version": "unknown"
+      },
+      {
+        "name": "gitleaks",
+        "version": "unknown"
+      },
+      {
+        "name": "ruff",
+        "version": "unknown"
+      }
+    ],
+    "models": {
+      "chat": "gpt-6-luna",
+      "embed": "text-embedding-3-small"
+    },
+    "risk_rating": "critical",
+    "counts": {
+      "by_severity": {
+        "critical": 2,
+        "major": 14,
+        "minor": 6,
+        "info": 11
+      },
+      "by_category": {
+        "vulnerability": 15,
+        "bug": 6,
+        "code_smell": 11,
+        "error": 1
+      }
+    },
+    "status_counts": {
+      "new": 9,
+      "existing": 24,
+      "fixed": 5
+    },
+    "gate": null
+  },
+  "scope": {
+    "files_scanned": [
+      "shopmate/__init__.py",
+      "shopmate/app.py",
+      "shopmate/config.py",
+      "shopmate/db.py",
+      "shopmate/fixtures.py",
+      "shopmate/inventory.py",
+      "shopmate/legacy.py",
+      "shopmate/manager.py",
+      "shopmate/orders.py",
+      "shopmate/payments.py",
+      "shopmate/reports.py",
+      "shopmate/serializer.py",
+      "shopmate/uploads.py",
+      "shopmate/users.py",
+      "shopmate/utils.py"
+    ],
+    "files_skipped": [
+      {
+        "path": "shopmate/notifications.py",
+        "reason": "budget"
+      }
+    ],
+    "tools": [
+      {
+        "name": "semgrep",
+        "version": "unknown"
+      },
+      {
+        "name": "bandit",
+        "version": "unknown"
+      },
+      {
+        "name": "pip-audit",
+        "version": "unknown"
+      },
+      {
+        "name": "gitleaks",
+        "version": "unknown"
+      },
+      {
+        "name": "ruff",
+        "version": "unknown"
+      }
+    ],
+    "knowledge_sources": [
+      "CWE-193 Off-by-one Error - https://cwe.mitre.org/data/definitions/193.html",
+      "CWE-295 Improper Certificate Validation - https://cwe.mitre.org/data/definitions/295.html",
+      "CWE-306 Missing Authentication for Critical Function - https://cwe.mitre.org/data/definitions/306.html",
+      "CWE-327 Use of a Broken or Risky Cryptographic Algorithm - https://cwe.mitre.org/data/definitions/327.html",
+      "CWE-328 Use of Weak Hash - https://cwe.mitre.org/data/definitions/328.html",
+      "CWE-352 Cross-Site Request Forgery (CSRF) - https://cwe.mitre.org/data/definitions/352.html",
+      "CWE-502 Deserialization of Untrusted Data - https://cwe.mitre.org/data/definitions/502.html",
+      "CWE-78 Improper Neutralization of Special Elements used in an OS Command (OS Command Injection) - https://cwe.mitre.org/data/definitions/78.html",
+      "CWE-79 Improper Neutralization of Input During Web Page Generation (Cross-site Scripting) - https://cwe.mitre.org/data/definitions/79.html",
+      "CWE-798 Use of Hard-coded Credentials - https://cwe.mitre.org/data/definitions/798.html",
+      "CWE-89 Improper Neutralization of Special Elements used in an SQL Command (SQL Injection) - https://cwe.mitre.org/data/definitions/89.html",
+      "CWE-918 Server-Side Request Forgery (SSRF) - https://cwe.mitre.org/data/definitions/918.html",
+      "OWASP Cheat Sheet - Deserialization - https://cheatsheetseries.owasp.org/cheatsheets/Deserialization_Cheat_Sheet.html",
+      "OWASP Cheat Sheet - OS Command Injection Defense - https://cheatsheetseries.owasp.org/cheatsheets/OS_Command_Injection_Defense_Cheat_Sheet.html",
+      "OWASP Cheat Sheet - SQL Injection Prevention - https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html",
+      "OWASP Cheat Sheet - Secrets Management - https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html",
+      "Organisation Coding Standards ORG-DEP-001 Dependency pinning and scanning",
+      "Organisation Coding Standards ORG-SEC-002 No hard-coded secrets",
+      "Organisation Coding Standards ORG-SEC-006 Safe deserialisation",
+      "Organisation Coding Standards ORG-STYLE-001 Naming conventions",
+      "Organisation Coding Standards ORG-STYLE-002 Function size and complexity",
+      "Python Secure Coding Guide",
+      "Remediation Pattern - CWE-193 off-by-one error (iterate directly)",
+      "Remediation Pattern - CWE-295 certificate validation (verify=True)",
+      "Remediation Pattern - CWE-327 weak hash and password storage (bcrypt, argon2)",
+      "Remediation Pattern - CWE-404 resource leak (with statement)",
+      "Remediation Pattern - CWE-476 None dereference (guard clause)",
+      "Remediation Pattern - CWE-502 deserialization (json, safe_load)",
+      "Remediation Pattern - CWE-611 XML external entities (defusedxml)",
+      "Remediation Pattern - CWE-78 command injection (argument list)",
+      "Remediation Pattern - CWE-89 SQL injection (parameterised query)"
+    ],
+    "limits": {
+      "max_files": 200,
+      "max_tokens_per_file": 6000,
+      "max_tool_calls": 40,
+      "max_tokens_per_scan": 400000
+    },
+    "partial": true,
+    "tool_errors": []
+  },
+  "overview": {
+    "top_risky_files": [
+      {
+        "file": "shopmate/reports.py",
+        "score": 17
+      },
+      {
+        "file": "shopmate/serializer.py",
+        "score": 15
+      },
+      {
+        "file": "shopmate/users.py",
+        "score": 15
+      },
+      {
+        "file": "requirements.txt",
+        "score": 12
+      },
+      {
+        "file": "shopmate/uploads.py",
+        "score": 12
+      }
+    ]
+  },
+  "findings": [
+    {
+      "id": "CG-0001",
+      "category": "vulnerability",
+      "severity": "critical",
+      "title": "Operating-system command built from dynamic data (os.system / subprocess with shell=True)",
+      "file_path": "shopmate/reports.py",
+      "start_line": 8,
+      "end_line": 8,
+      "evidence": "    subprocess.run(cmd, shell=True, check=True)",
+      "explanation": "Operating-system command built from dynamic data (os.system / subprocess with shell=True) (Semgrep rule cg.python.command-injection)",
+      "rule_id": "cg.python.command-injection",
+      "cwe": "CWE-78",
+      "owasp": "A03:2021 Injection",
+      "suggested_fix": "Do not pass user input to a shell: use subprocess with an argument list and shell=False, and validate the input.",
+      "confidence": 0.99,
+      "validated": true,
+      "fingerprint": "c12d8f1f4d43f5fd",
+      "origin": "static",
+      "justification": "`name` and `fmt` are interpolated directly into a command string passed to `subprocess.run(..., shell=True)`. If callers can supply these values, shell metacharacters can execute arbitrary commands; no validation or other mitigation is shown.",
+      "citations": [
+        "CWE-78 Improper Neutralization of Special Elements used in an OS Command (OS Command Injection) - https://cwe.mitre.org/data/definitions/78.html",
+        "OWASP Cheat Sheet - OS Command Injection Defense - https://cheatsheetseries.owasp.org/cheatsheets/OS_Command_Injection_Defense_Cheat_Sheet.html",
+        "Remediation Pattern - CWE-78 command injection (argument list)"
+      ],
+      "status": "existing"
+    },
+    {
+      "id": "CG-0002",
+      "category": "vulnerability",
+      "severity": "critical",
+      "title": "Operating-system command built from dynamic data (os.system / subprocess with shell=True)",
+      "file_path": "shopmate/uploads.py",
+      "start_line": 23,
+      "end_line": 23,
+      "evidence": "    os.system(\"convert \" + filename + \" -resize 128x128 thumbs/\" + filename)",
+      "explanation": "Operating-system command built from dynamic data (os.system / subprocess with shell=True) (Semgrep rule cg.python.command-injection)",
+      "rule_id": "cg.python.command-injection",
+      "cwe": "CWE-78",
+      "owasp": "A03:2021 Injection",
+      "suggested_fix": "Do not pass user input to a shell: use subprocess with an argument list and shell=False, and validate the input.",
+      "confidence": 0.94,
+      "validated": true,
+      "fingerprint": "7ad2c9752cd4c489",
+      "origin": "static",
+      "justification": "`filename` is concatenated directly into an `os.system` command, allowing shell metacharacters in a supplied filename to execute arbitrary commands. The upload-related context makes user-controlled filenames plausible, and no validation or shell-safe argument handling is applied in this function.",
+      "citations": [
+        "CWE-78 Improper Neutralization of Special Elements used in an OS Command (OS Command Injection) - https://cwe.mitre.org/data/definitions/78.html",
+        "OWASP Cheat Sheet - OS Command Injection Defense - https://cheatsheetseries.owasp.org/cheatsheets/OS_Command_Injection_Defense_Cheat_Sheet.html",
+        "Remediation Pattern - CWE-78 command injection (argument list)"
+      ],
+      "status": "existing"
+    },
+    {
+      "id": "CG-0003",
+      "category": "vulnerability",
+      "severity": "major",
+      "title": "Vulnerable dependency flask 3.1.1 (PYSEC-2026-2151)",
+      "file_path": "requirements.txt",
+      "start_line": 1,
+      "end_line": 1,
+      "evidence": "flask==3.1.1",
+      "explanation": "flask 3.1.1 has a known vulnerability PYSEC-2026-2151 (aliases: CVE-2026-27205, GHSA-68rp-wp8r-4726): When the `session` object is accessed, Flask should set the `Vary: Cookie` header. This instructs caches not to cache the response, as it may contain information specific to a logged in user. This is handled in most cases, but some forms of access such as the Python `in` operator were overlooked.",
+      "rule_id": "PYSEC-2026-2151",
+      "cwe": null,
+      "owasp": null,
+      "suggested_fix": "upgrade flask to 3.1.3",
+      "confidence": 0.84,
+      "validated": true,
+      "fingerprint": "af8a2af321bd2f2d",
+      "origin": "static",
+      "justification": "The requirements pin Flask 3.1.1, the version identified by the finding as vulnerable. The reported cache-header flaw can expose user-specific responses when an application accesses the session through an affected operation and a shared cache is involved; requests and session cookies are user-controlled. The provided file does not show whether the application uses that operation or has a cache mitigation, so actual exploitability is conditional, but no mitigation is shown.",
+      "citations": [
+        "Python Secure Coding Guide",
+        "CWE-79 Improper Neutralization of Input During Web Page Generation (Cross-site Scripting) - https://cwe.mitre.org/data/definitions/79.html",
+        "CWE-352 Cross-Site Request Forgery (CSRF) - https://cwe.mitre.org/data/definitions/352.html"
+      ],
+      "status": "existing"
+    },
+    {
+      "id": "CG-0004",
+      "category": "vulnerability",
+      "severity": "major",
+      "title": "Vulnerable dependency pyyaml 5.3.1 (PYSEC-2021-142)",
+      "file_path": "requirements.txt",
+      "start_line": 3,
+      "end_line": 3,
+      "evidence": "PyYAML==5.3.1",
+      "explanation": "pyyaml 5.3.1 has a known vulnerability PYSEC-2021-142 (aliases: CVE-2020-14343, GHSA-8q59-q68h-6hv4): A vulnerability was discovered in the PyYAML library in versions before 5.4, where it is susceptible to arbitrary code execution when it processes untrusted YAML files through the full_load method or with the FullLoader loader. Applications that use the library to process untrusted input may be vulnerable to this flaw.",
+      "rule_id": "PYSEC-2021-142",
+      "cwe": null,
+      "owasp": null,
+      "suggested_fix": "upgrade pyyaml to 5.4",
+      "confidence": 0.97,
+      "validated": true,
+      "fingerprint": "e4c3cd2a3c6d7c65",
+      "origin": "static",
+      "justification": "PyYAML 5.3.1 is within the affected versions and is explicitly pinned, so the dependency vulnerability is real. This file does not show whether the application uses FullLoader/full_load or processes user-controlled YAML, so exploit reachability is not established. No mitigation is shown.",
+      "citations": [
+        "Python Secure Coding Guide",
+        "CWE-327 Use of a Broken or Risky Cryptographic Algorithm - https://cwe.mitre.org/data/definitions/327.html",
+        "Organisation Coding Standards ORG-DEP-001 Dependency pinning and scanning"
+      ],
+      "status": "existing"
+    },
+    {
+      "id": "CG-0005",
+      "category": "vulnerability",
+      "severity": "major",
+      "title": "Hard-coded AWS access key",
+      "file_path": "shopmate/config.py",
+      "start_line": 11,
+      "end_line": 11,
+      "evidence": "AWS_ACCESS_KEY_ID = \"AKIA***\"",
+      "explanation": "An AWS access key is embedded in source code and may grant access to AWS resources to anyone who can read the repository. Rotate the exposed credential and remove it from source and repository history.",
+      "rule_id": null,
+      "cwe": "CWE-798",
+      "owasp": null,
+      "suggested_fix": "Revoke and rotate this key. Load credentials at runtime from a secrets manager using managed identity, or from environment variables in local development.",
+      "confidence": 0.99,
+      "validated": true,
+      "fingerprint": "a3a398f7de32636c",
+      "origin": "llm",
+      "justification": "The source contains an AWS access-key-shaped value and a live-looking Stripe API key as hard-coded settings, with no mitigation shown. Anyone with access to the repository can read them; their validity and permissions are not established, so major is more supportable than critical. Rotate them if genuine and remove them from repository history.",
+      "citations": [
+        "CWE-798 Use of Hard-coded Credentials - https://cwe.mitre.org/data/definitions/798.html",
+        "Organisation Coding Standards ORG-SEC-002 No hard-coded secrets",
+        "OWASP Cheat Sheet - Secrets Management - https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html"
+      ],
+      "status": "new"
+    },
+    {
+      "id": "CG-0006",
+      "category": "vulnerability",
+      "severity": "major",
+      "title": "Hard-coded secret (stripe-access-token)",
+      "file_path": "shopmate/config.py",
+      "start_line": 12,
+      "end_line": 12,
+      "evidence": "STRIPE_API_KEY = \"sk_l***\"",
+      "explanation": "Found a Stripe Access Token, posing a risk to payment processing services and sensitive financial data. (Gitleaks rule stripe-access-token). The value is masked.",
+      "rule_id": "stripe-access-token",
+      "cwe": "CWE-798",
+      "owasp": null,
+      "suggested_fix": "Rotate this credential now, remove it from the source, and load it from an environment variable or Azure Key Vault.",
+      "confidence": 0.99,
+      "validated": true,
+      "fingerprint": "7890b2abe852ac3c",
+      "origin": "static",
+      "justification": "A Stripe live-mode secret key is hard-coded in source, exposing it to anyone with repository access and risking unauthorized payment operations. No environment-based loading or other mitigation is shown. No user-controlled input is involved, so this is not input-reachable.",
+      "citations": [
+        "CWE-798 Use of Hard-coded Credentials - https://cwe.mitre.org/data/definitions/798.html",
+        "Organisation Coding Standards ORG-SEC-002 No hard-coded secrets",
+        "OWASP Cheat Sheet - Secrets Management - https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html"
+      ],
+      "status": "existing"
+    },
+    {
+      "id": "CG-0007",
+      "category": "vulnerability",
+      "severity": "major",
+      "title": "Possible SQL injection vector through string-based query construction.",
+      "file_path": "shopmate/orders.py",
+      "start_line": 10,
+      "end_line": 10,
+      "evidence": "    sql = f\"SELECT id, customer, total_inr, status FROM orders WHERE customer = '{customer}' AND status = '{status}'\"",
+      "explanation": "Possible SQL injection vector through string-based query construction. (Bandit B608: hardcoded_sql_expressions). https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html",
+      "rule_id": "B608",
+      "cwe": "CWE-89",
+      "owasp": null,
+      "suggested_fix": "Use parameterised queries (cursor.execute(sql, params)) instead of building SQL with string formatting.",
+      "confidence": 0.99,
+      "validated": true,
+      "fingerprint": "afeef61532c0fac1",
+      "origin": "static",
+      "justification": "The f-string inserts `customer` and `status` directly into SQL, allowing crafted values to alter the WHERE clause and potentially expose other orders. The arguments can carry user-controlled data, and this query is not parameterized. `list_orders` uses parameters, but that does not mitigate `search_orders`. Major: this is a serious data-exposure vulnerability, though the shown query is a SELECT.",
+      "citations": [
+        "CWE-89 Improper Neutralization of Special Elements used in an SQL Command (SQL Injection) - https://cwe.mitre.org/data/definitions/89.html",
+        "OWASP Cheat Sheet - SQL Injection Prevention - https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html",
+        "Remediation Pattern - CWE-89 SQL injection (parameterised query)"
+      ],
+      "status": "existing"
+    },
+    {
+      "id": "CG-0008",
+      "category": "vulnerability",
+      "severity": "major",
+      "title": "TLS certificate verification is disabled (verify=False)",
+      "file_path": "shopmate/payments.py",
+      "start_line": 12,
+      "end_line": 18,
+      "evidence": "        resp = requests.post(\n            GATEWAY + \"/charges\",\n            json={\"source\": token, \"amount\": amount_inr, \"currency\": \"inr\"},\n            auth=(config.STRIPE_API_KEY, \"\"),\n            timeout=10,\n            verify=False,\n        )",
+      "explanation": "TLS certificate verification is disabled (verify=False) (Semgrep rule cg.python.tls-verify-disabled)",
+      "rule_id": "cg.python.tls-verify-disabled",
+      "cwe": "CWE-295",
+      "owasp": "A07:2021 Identification and Authentication Failures",
+      "suggested_fix": "Enable TLS certificate verification (remove verify=False).",
+      "confidence": 0.99,
+      "validated": true,
+      "fingerprint": "9992318b900a26d9",
+      "origin": "static",
+      "justification": "The request explicitly sets `verify=False` for a payment-gateway HTTPS call, disabling certificate validation and permitting a man-in-the-middle attack. The function includes caller-supplied token and amount in the request, and no mitigation is shown.",
+      "citations": [
+        "Remediation Pattern - CWE-295 certificate validation (verify=True)",
+        "CWE-295 Improper Certificate Validation - https://cwe.mitre.org/data/definitions/295.html"
+      ],
+      "status": "existing"
+    },
+    {
+      "id": "CG-0009",
+      "category": "bug",
+      "severity": "major",
+      "title": "Payment failures are returned as a success-like value",
+      "file_path": "shopmate/payments.py",
+      "start_line": 21,
+      "end_line": 22,
+      "evidence": "    except Exception:\n        return \"ok\"",
+      "explanation": "Any exception from the request, response validation, or JSON parsing is swallowed and converted to `\"ok\"`. Callers can treat a failed or unconfirmed charge as successful, causing incorrect payment state or fulfillment.",
+      "rule_id": null,
+      "cwe": null,
+      "owasp": null,
+      "suggested_fix": "Propagate the exception or return an explicit failure result that callers must handle; do not use a success-like value when the charge outcome is unknown.",
+      "confidence": 0.96,
+      "validated": true,
+      "fingerprint": "00414b85f3f8e2c7",
+      "origin": "llm",
+      "justification": "On any request, HTTP-status, or JSON-parsing exception, `charge_card` returns the success-like string `\"ok\"` instead of signaling failure. Callers may mistake an unsuccessful or unconfirmed charge for success. The function accepts a token and amount as arguments, and no mitigation is shown.",
+      "citations": [
+        "Remediation Pattern - CWE-295 certificate validation (verify=True)",
+        "CWE-295 Improper Certificate Validation - https://cwe.mitre.org/data/definitions/295.html",
+        "Python Secure Coding Guide"
+      ],
+      "status": "existing"
+    },
+    {
+      "id": "CG-0010",
+      "category": "error",
+      "severity": "major",
+      "title": "Undefined name `total_price`",
+      "file_path": "shopmate/reports.py",
+      "start_line": 21,
+      "end_line": 21,
+      "evidence": "    return {\"count\": len(rows), \"total\": total_price}",
+      "explanation": "Undefined name `total_price` (Ruff F821: undefined-name). https://docs.astral.sh/ruff/rules/undefined-name",
+      "rule_id": "F821",
+      "cwe": null,
+      "owasp": null,
+      "suggested_fix": "Define the name before it is used, or replace it with the intended existing variable.",
+      "confidence": 0.97,
+      "validated": true,
+      "fingerprint": "576ecc91c06e8e29",
+      "origin": "static",
+      "justification": "`total_price` is never defined; calling `summarise` reaches the return statement and raises `NameError`, so the summary cannot be returned. The function accepts caller-provided `rows`, but no mitigation or caller-side handling is shown.",
+      "citations": [
+        "Python Secure Coding Guide",
+        "CWE-78 Improper Neutralization of Special Elements used in an OS Command (OS Command Injection) - https://cwe.mitre.org/data/definitions/78.html",
+        "OWASP Cheat Sheet - OS Command Injection Defense - https://cheatsheetseries.owasp.org/cheatsheets/OS_Command_Injection_Defense_Cheat_Sheet.html"
+      ],
+      "status": "existing"
+    },
+    {
+      "id": "CG-0011",
+      "category": "vulnerability",
+      "severity": "major",
+      "title": "Deserialising untrusted data (pickle / marshal / yaml.load without a safe loader)",
+      "file_path": "shopmate/serializer.py",
+      "start_line": 10,
+      "end_line": 10,
+      "evidence": "    return pickle.loads(blob)",
+      "explanation": "Deserialising untrusted data (pickle / marshal / yaml.load without a safe loader) (Semgrep rule cg.python.insecure-deserialization)",
+      "rule_id": "cg.python.insecure-deserialization",
+      "cwe": "CWE-502",
+      "owasp": "A08:2021 Software and Data Integrity Failures",
+      "suggested_fix": "Do not deserialise untrusted data with pickle/yaml.load; use JSON or yaml.safe_load.",
+      "confidence": 0.91,
+      "validated": true,
+      "fingerprint": "0023ac16a4d33e47",
+      "origin": "static",
+      "justification": "`load_session` passes its argument directly to `pickle.loads`, which can execute code embedded in a crafted pickle. The function accepts caller-supplied data, and no trust check or integrity verification is shown. The separate `yaml.load` call is also unsafe, but the reported pickle use alone supports the finding.",
+      "citations": [
+        "CWE-502 Deserialization of Untrusted Data - https://cwe.mitre.org/data/definitions/502.html",
+        "Organisation Coding Standards ORG-SEC-006 Safe deserialisation",
+        "OWASP Cheat Sheet - Deserialization - https://cheatsheetseries.owasp.org/cheatsheets/Deserialization_Cheat_Sheet.html"
+      ],
+      "status": "existing"
+    },
+    {
+      "id": "CG-0012",
+      "category": "vulnerability",
+      "severity": "major",
+      "title": "Deserialising untrusted data (pickle / marshal / yaml.load without a safe loader)",
+      "file_path": "shopmate/serializer.py",
+      "start_line": 14,
+      "end_line": 14,
+      "evidence": "    return yaml.load(text)",
+      "explanation": "Deserialising untrusted data (pickle / marshal / yaml.load without a safe loader) (Semgrep rule cg.python.insecure-deserialization)",
+      "rule_id": "cg.python.insecure-deserialization",
+      "cwe": "CWE-502",
+      "owasp": "A08:2021 Software and Data Integrity Failures",
+      "suggested_fix": "Do not deserialise untrusted data with pickle/yaml.load; use JSON or yaml.safe_load.",
+      "confidence": 0.86,
+      "validated": true,
+      "fingerprint": "900dde8647554e74",
+      "origin": "static",
+      "justification": "`load_settings` calls `yaml.load(text)` without a safe loader, which can construct unsafe objects and potentially execute code when given attacker-controlled YAML. The snippet does not show where `text` comes from, so user-controlled reachability is not established. No mitigation is present in this function.",
+      "citations": [
+        "CWE-502 Deserialization of Untrusted Data - https://cwe.mitre.org/data/definitions/502.html",
+        "Organisation Coding Standards ORG-SEC-006 Safe deserialisation",
+        "OWASP Cheat Sheet - Deserialization - https://cheatsheetseries.owasp.org/cheatsheets/Deserialization_Cheat_Sheet.html"
+      ],
+      "status": "existing"
+    },
+    {
+      "id": "CG-0013",
+      "category": "vulnerability",
+      "severity": "major",
+      "title": "Use of unsafe yaml load. Allows instantiation of arbitrary objects. Consider yaml.safe_load().",
+      "file_path": "shopmate/serializer.py",
+      "start_line": 14,
+      "end_line": 14,
+      "evidence": "    return yaml.load(text)",
+      "explanation": "Use of unsafe yaml load. Allows instantiation of arbitrary objects. Consider yaml.safe_load(). (Bandit B506: yaml_load). https://bandit.readthedocs.io/en/1.9.4/plugins/b506_yaml_load.html",
+      "rule_id": "B506",
+      "cwe": "CWE-20",
+      "owasp": null,
+      "suggested_fix": "Use yaml.safe_load instead of yaml.load.",
+      "confidence": 0.86,
+      "validated": true,
+      "fingerprint": "5f7aad9e23a7dafa",
+      "origin": "static",
+      "justification": "`load_settings` passes its `text` argument directly to `yaml.load` without a safe loader, which can instantiate arbitrary Python objects and potentially execute code. The function\u2019s input can be caller-controlled, though no call sites are shown. No mitigation is present. Major reflects the potential impact while staying within one level above the scanner\u2019s reported minor severity.",
+      "citations": [
+        "Python Secure Coding Guide",
+        "CWE-502 Deserialization of Untrusted Data - https://cwe.mitre.org/data/definitions/502.html",
+        "OWASP Cheat Sheet - Deserialization - https://cheatsheetseries.owasp.org/cheatsheets/Deserialization_Cheat_Sheet.html"
+      ],
+      "status": "existing"
+    },
+    {
+      "id": "CG-0014",
+      "category": "vulnerability",
+      "severity": "major",
+      "title": "Weak hash algorithm (MD5 / SHA-1)",
+      "file_path": "shopmate/users.py",
+      "start_line": 9,
+      "end_line": 9,
+      "evidence": "    return hashlib.md5(password.encode(\"utf-8\")).hexdigest()",
+      "explanation": "Weak hash algorithm (MD5 / SHA-1) (Semgrep rule cg.python.weak-hash)",
+      "rule_id": "cg.python.weak-hash",
+      "cwe": "CWE-327",
+      "owasp": "A02:2021 Cryptographic Failures",
+      "suggested_fix": "Use a modern algorithm: SHA-256 or stronger for hashing, bcrypt/argon2 for passwords, AES-GCM for encryption.",
+      "confidence": 0.99,
+      "validated": true,
+      "fingerprint": "3991f23761bec272",
+      "origin": "static",
+      "justification": "User-supplied passwords are stored using fast, unsalted MD5 via `register_user`, making offline password cracking substantially easier if the database is exposed. No password-hashing mitigation is shown.",
+      "citations": [
+        "CWE-327 Use of a Broken or Risky Cryptographic Algorithm - https://cwe.mitre.org/data/definitions/327.html",
+        "Remediation Pattern - CWE-327 weak hash and password storage (bcrypt, argon2)"
+      ],
+      "status": "existing"
+    },
+    {
+      "id": "CG-0015",
+      "category": "vulnerability",
+      "severity": "major",
+      "title": "MD5 is used to store password hashes",
+      "file_path": "shopmate/users.py",
+      "start_line": 9,
+      "end_line": 9,
+      "evidence": "    return hashlib.md5(password.encode(\"utf-8\")).hexdigest()",
+      "explanation": "MD5 is fast and unsalted, making stored password hashes vulnerable to efficient offline guessing if the database is exposed. Use an adaptive password-hashing function with a per-password salt.",
+      "rule_id": null,
+      "cwe": "CWE-328",
+      "owasp": "A02:2021 Cryptographic Failures",
+      "suggested_fix": "Use a password-hashing library such as Argon2id, bcrypt, or scrypt to hash and verify passwords.",
+      "confidence": 0.99,
+      "validated": true,
+      "fingerprint": "272e2892d0cfcf8d",
+      "origin": "llm",
+      "justification": "`register_user` hashes the supplied password with unsalted, fast MD5 and stores the result in `password_hash`. If the database is exposed, these hashes are vulnerable to efficient offline guessing. No password-hashing mitigation is shown.",
+      "citations": [
+        "CWE-328 Use of Weak Hash - https://cwe.mitre.org/data/definitions/328.html"
+      ],
+      "status": "existing"
+    },
+    {
+      "id": "CG-0016",
+      "category": "vulnerability",
+      "severity": "major",
+      "title": "Possible SQL injection vector through string-based query construction.",
+      "file_path": "shopmate/users.py",
+      "start_line": 13,
+      "end_line": 13,
+      "evidence": "    query = \"SELECT id, name, email FROM users WHERE name = '%s'\" % name",
+      "explanation": "Possible SQL injection vector through string-based query construction. (Bandit B608: hardcoded_sql_expressions). https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html",
+      "rule_id": "B608",
+      "cwe": "CWE-89",
+      "owasp": null,
+      "suggested_fix": "Use parameterised queries (cursor.execute(sql, params)) instead of building SQL with string formatting.",
+      "confidence": 0.99,
+      "validated": true,
+      "fingerprint": "47544560f156baa6",
+      "origin": "static",
+      "justification": "The `name` argument is interpolated directly into the SQL string, allowing input containing SQL syntax to alter the query. No parameterization or other mitigation is present on this path. The resulting query can expose user data; use a bound parameter instead.",
+      "citations": [
+        "CWE-89 Improper Neutralization of Special Elements used in an SQL Command (SQL Injection) - https://cwe.mitre.org/data/definitions/89.html"
+      ],
+      "status": "existing"
+    },
+    {
+      "id": "CG-0017",
+      "category": "vulnerability",
+      "severity": "minor",
+      "title": "Vulnerable dependency requests 2.32.4 (PYSEC-2026-2275)",
+      "file_path": "requirements.txt",
+      "start_line": 2,
+      "end_line": 2,
+      "evidence": "requests==2.32.4",
+      "explanation": "requests 2.32.4 has a known vulnerability PYSEC-2026-2275 (aliases: CVE-2026-25645, GHSA-gc5v-m9x4-r6x2): ### Impact The `requests.utils.extract_zipped_paths()` utility function uses a predictable filename when extracting files from zip archives into the system temporary directory. If the target file already exists, it is reused without validation. A local attacker with write access to the temp directory could pre-create a malicious file that would be loaded in place of the legitimate one.",
+      "rule_id": "PYSEC-2026-2275",
+      "cwe": null,
+      "owasp": null,
+      "suggested_fix": "upgrade requests to 2.33.0",
+      "confidence": 0.78,
+      "validated": true,
+      "fingerprint": "8adad94028645ca0",
+      "origin": "static",
+      "justification": "The requirements file pins requests 2.32.4, the version identified as vulnerable. The shown code does not demonstrate use of extract_zipped_paths() or user-controlled input reaching it; exploitation also requires a local attacker able to pre-create a file in the temp directory. The dependency is not upgraded or otherwise mitigated here, but practical reachability is unestablished.",
+      "citations": [
+        "CWE-918 Server-Side Request Forgery (SSRF) - https://cwe.mitre.org/data/definitions/918.html",
+        "Python Secure Coding Guide",
+        "Organisation Coding Standards ORG-DEP-001 Dependency pinning and scanning"
+      ],
+      "status": "existing"
+    },
+    {
+      "id": "CG-0018",
+      "category": "bug",
+      "severity": "minor",
+      "title": "Database connection is not closed in the user route",
+      "file_path": "shopmate/app.py",
+      "start_line": 13,
+      "end_line": 14,
+      "evidence": "    conn = get_connection(config.DB_PATH)\n    return jsonify(users.get_user(conn, user_id))",
+      "explanation": "The route obtains a database connection and returns without closing it. If `users.get_user` does not close the connection, requests can leave connections open and exhaust available database resources.",
+      "rule_id": null,
+      "cwe": "CWE-404",
+      "owasp": null,
+      "suggested_fix": "Close the connection in a `finally` block or use a context manager that guarantees cleanup.",
+      "confidence": 0.78,
+      "validated": true,
+      "fingerprint": "9ec5bdacee3296cf",
+      "origin": "llm",
+      "justification": "The route opens a database connection and returns without visibly closing it or using a cleanup context manager. The request reaches this code, and the path parameter is user-controlled; repeated requests could leave connections open. The unseen `users.get_user` implementation might close the connection, but no such mitigation is shown.",
+      "citations": [
+        "Python Secure Coding Guide"
+      ],
+      "status": "new"
+    },
+    {
+      "id": "CG-0019",
+      "category": "bug",
+      "severity": "minor",
+      "title": "Database connection is not closed in the order-search route",
+      "file_path": "shopmate/app.py",
+      "start_line": 19,
+      "end_line": 21,
+      "evidence": "    conn = get_connection(config.DB_PATH)\n    found = orders.search_orders(conn, request.args[\"customer\"], request.args[\"status\"])\n    return jsonify(found)",
+      "explanation": "The route obtains a database connection and returns without closing it. If `orders.search_orders` does not close the connection, successful requests can leak it; missing query parameters can also raise before the route reaches its return.",
+      "rule_id": null,
+      "cwe": "CWE-404",
+      "owasp": null,
+      "suggested_fix": "Close the connection in a `finally` block or use a context manager that guarantees cleanup, including when query-parameter access or the search fails.",
+      "confidence": 0.78,
+      "validated": true,
+      "fingerprint": "3e83e55a8ecf19f8",
+      "origin": "llm",
+      "justification": "The route opens a connection but shows no cleanup before returning. A request missing either query parameter can raise after the connection is acquired, leaving it unreleased if the route owns it. The helper may close the connection, but that behavior is not shown; there is no visible mitigation here.",
+      "citations": [
+        "Python Secure Coding Guide"
+      ],
+      "status": "new"
+    },
+    {
+      "id": "CG-0020",
+      "category": "bug",
+      "severity": "minor",
+      "title": "Send counter increments before delivery succeeds",
+      "file_path": "shopmate/manager.py",
+      "start_line": 48,
+      "end_line": 50,
+      "evidence": "    def email(self, to, subject, body):\n        self.sent += 1\n        return notifications.send_email(to, subject, body)",
+      "explanation": "If the send operation raises an exception or reports failure, `self.sent` has already increased, so it can count a message that was not sent. The same ordering is used in `text`.",
+      "rule_id": null,
+      "cwe": null,
+      "owasp": null,
+      "suggested_fix": "Increment the counter only after confirmed success, or rename it to reflect that it counts attempted sends.",
+      "confidence": 0.98,
+      "validated": true,
+      "fingerprint": "8abe74152e21748c",
+      "origin": "llm",
+      "justification": "Both methods increment `self.sent` before calling the delivery function, so an exception or failure result can leave the counter overstated. The methods accept caller-supplied message data, and no mitigation is visible here. This is a minor accounting/state bug, not a security-critical flaw.",
+      "citations": [
+        "Python Secure Coding Guide",
+        "OWASP Cheat Sheet - Secrets Management - https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html"
+      ],
+      "status": "new"
+    },
+    {
+      "id": "CG-0021",
+      "category": "bug",
+      "severity": "minor",
+      "title": "Mutable default argument is shared between calls",
+      "file_path": "shopmate/reports.py",
+      "start_line": 12,
+      "end_line": 14,
+      "evidence": "def add_item(item, items=[]):\n    items.append(item)\n    return items",
+      "explanation": "Mutable default argument is shared between calls (Semgrep rule cg.python.mutable-default-argument)",
+      "rule_id": "cg.python.mutable-default-argument",
+      "cwe": null,
+      "owasp": null,
+      "suggested_fix": "Review and remediate per cg.python.mutable-default-argument.",
+      "confidence": 0.98,
+      "validated": true,
+      "fingerprint": "3d1f7bc674ecad56",
+      "origin": "static",
+      "justification": "The default list is created once and reused across calls that omit `items`, so each call can observe and modify items left by previous calls. The appended `item` comes from the caller; no mitigation is shown.",
+      "citations": [
+        "Python Secure Coding Guide",
+        "CWE-78 Improper Neutralization of Special Elements used in an OS Command (OS Command Injection) - https://cwe.mitre.org/data/definitions/78.html",
+        "OWASP Cheat Sheet - OS Command Injection Defense - https://cheatsheetseries.owasp.org/cheatsheets/OS_Command_Injection_Defense_Cheat_Sheet.html"
+      ],
+      "status": "existing"
+    },
+    {
+      "id": "CG-0022",
+      "category": "bug",
+      "severity": "minor",
+      "title": "Upload file is not explicitly closed",
+      "file_path": "shopmate/uploads.py",
+      "start_line": 16,
+      "end_line": 18,
+      "evidence": "f = open(path, \"rb\")\ndata = f.read()\nreturn data",
+      "explanation": "The file is opened but never explicitly closed. Relying on garbage collection to release the file handle can cause resources to remain open longer than intended.",
+      "rule_id": null,
+      "cwe": null,
+      "owasp": null,
+      "suggested_fix": "Read the file inside a context manager, for example: `with open(path, \"rb\") as f: return f.read()`.",
+      "confidence": 0.93,
+      "validated": true,
+      "fingerprint": "d5c6608b129d7f76",
+      "origin": "llm",
+      "justification": "`read_upload` opens a file and returns after reading it without explicitly closing it. The function\u2019s `name` parameter determines which file is opened, so callers can reach this path; relying on garbage collection for cleanup is not a reliable substitute for a context manager. `os.path.basename` limits path traversal but does not address file-handle cleanup.",
+      "citations": [
+        "CWE-78 Improper Neutralization of Special Elements used in an OS Command (OS Command Injection) - https://cwe.mitre.org/data/definitions/78.html",
+        "Python Secure Coding Guide",
+        "OWASP Cheat Sheet - OS Command Injection Defense - https://cheatsheetseries.owasp.org/cheatsheets/OS_Command_Injection_Defense_Cheat_Sheet.html"
+      ],
+      "status": "existing"
+    },
+    {
+      "id": "CG-0023",
+      "category": "code_smell",
+      "severity": "info",
+      "title": "`process_inventory` is too complex (11 > 10)",
+      "file_path": "shopmate/inventory.py",
+      "start_line": 4,
+      "end_line": 4,
+      "evidence": "def process_inventory(rows):",
+      "explanation": "`process_inventory` is too complex (11 > 10) (Ruff C901: complex-structure). https://docs.astral.sh/ruff/rules/complex-structure",
+      "rule_id": "C901",
+      "cwe": null,
+      "owasp": null,
+      "suggested_fix": "Review and remediate per C901.",
+      "confidence": 0.94,
+      "validated": true,
+      "fingerprint": "e9126187a93a4d36",
+      "origin": "static",
+      "justification": "The function has multiple decision branches, consistent with the reported complexity and a concrete maintainability concern. The shown code does not establish that `rows` comes from a user-controlled source. No mitigation such as extracting decision logic is visible.",
+      "citations": [
+        "Python Secure Coding Guide",
+        "Organisation Coding Standards ORG-STYLE-001 Naming conventions"
+      ],
+      "status": "existing"
+    },
+    {
+      "id": "CG-0024",
+      "category": "code_smell",
+      "severity": "info",
+      "title": "Deeply nested shelf-selection conditionals",
+      "file_path": "shopmate/inventory.py",
+      "start_line": 49,
+      "end_line": 55,
+      "evidence": "        if aisle[\"open\"]:\n            for rack in aisle[\"racks\"]:\n                if rack[\"height\"] >= item[\"height\"]:\n                    for shelf in rack[\"shelves\"]:\n                        if shelf[\"free_slots\"] > 0:\n                            if shelf[\"weight_limit\"] >= item[\"weight\"]:\n                                return shelf[\"id\"]",
+      "explanation": "The nested conditions make the shelf-selection path difficult to follow and change safely.",
+      "rule_id": null,
+      "cwe": null,
+      "owasp": null,
+      "suggested_fix": "Use guard clauses or extract a helper that checks whether a shelf can hold the item.",
+      "confidence": 0.98,
+      "validated": true,
+      "fingerprint": "6800dff2f25f594e",
+      "origin": "llm",
+      "justification": "The shelf-selection logic has multiple nested loops and conditions, making its decision path harder to understand and maintain. The function is executable and its warehouse/item inputs determine which branches run; no simplifying mitigation is shown. This is a maintainability issue, not a security vulnerability.",
+      "citations": [
+        "Python Secure Coding Guide",
+        "Organisation Coding Standards ORG-STYLE-001 Naming conventions"
+      ],
+      "status": "new"
+    },
+    {
+      "id": "CG-0025",
+      "category": "code_smell",
+      "severity": "info",
+      "title": "Use a single `if` statement instead of nested `if` statements",
+      "file_path": "shopmate/inventory.py",
+      "start_line": 53,
+      "end_line": 54,
+      "evidence": "                        if shelf[\"free_slots\"] > 0:\n                            if shelf[\"weight_limit\"] >= item[\"weight\"]:",
+      "explanation": "Use a single `if` statement instead of nested `if` statements (Ruff SIM102: collapsible-if). https://docs.astral.sh/ruff/rules/collapsible-if",
+      "rule_id": "SIM102",
+      "cwe": null,
+      "owasp": null,
+      "suggested_fix": "Review and remediate per SIM102.",
+      "confidence": 0.91,
+      "validated": true,
+      "fingerprint": "12137db2dd615857",
+      "origin": "static",
+      "justification": "The two adjacent conditions can be combined, and they occur within several other nested checks, adding avoidable nesting and reducing readability. This is a low-risk maintainability issue; the shown code does not establish that user-controlled data is involved.",
+      "citations": [
+        "Remediation Pattern - CWE-193 off-by-one error (iterate directly)",
+        "Remediation Pattern - CWE-404 resource leak (with statement)",
+        "Remediation Pattern - CWE-476 None dereference (guard clause)"
+      ],
+      "status": "new"
+    },
+    {
+      "id": "CG-0026",
+      "category": "code_smell",
+      "severity": "info",
+      "title": "Duplicated item-total calculation",
+      "file_path": "shopmate/legacy.py",
+      "start_line": 4,
+      "end_line": 4,
+      "evidence": "def final_price(items, discount):",
+      "explanation": "This function recalculates the item total using the same price-times-quantity logic as `_old_total`, duplicating business logic that can drift if the calculation changes.",
+      "rule_id": null,
+      "cwe": null,
+      "owasp": null,
+      "suggested_fix": "Reuse `_old_total(items)` to calculate the total, then apply the discount.",
+      "confidence": 0.94,
+      "validated": true,
+      "fingerprint": "3429fe0dfe88bfd5",
+      "origin": "llm",
+      "justification": "`final_price` repeats the price-times-quantity calculation already implemented by `_old_total`, so the business logic can drift if one changes. No caller or user-controlled data flow is shown; this is a maintainability issue, not a security flaw. The commented-out code also remains unused.",
+      "citations": [
+        "Python Secure Coding Guide"
+      ],
+      "status": "new"
+    },
+    {
+      "id": "CG-0027",
+      "category": "code_smell",
+      "severity": "info",
+      "title": "Commented-out pricing logic",
+      "file_path": "shopmate/legacy.py",
+      "start_line": 8,
+      "end_line": 10,
+      "evidence": "    # total = sum(i[\"price\"] for i in items)\n    # if discount:\n    #     total = total - total * discount",
+      "explanation": "This leaves an obsolete alternative implementation in the function, making it unclear which pricing behavior is intended and increasing the risk of confusion during maintenance.",
+      "rule_id": null,
+      "cwe": null,
+      "owasp": null,
+      "suggested_fix": "Remove the commented-out implementation or document the intended discount semantics in active code and tests.",
+      "confidence": 0.99,
+      "validated": true,
+      "fingerprint": "41e27d1c1d6ff926",
+      "origin": "llm",
+      "justification": "The commented-out pricing implementation is dead code that can confuse future maintenance. It does not execute, so the finding itself does not involve reachable user-controlled data; no mitigation removes the comments.",
+      "citations": [
+        "Python Secure Coding Guide"
+      ],
+      "status": "new"
+    },
+    {
+      "id": "CG-0028",
+      "category": "code_smell",
+      "severity": "info",
+      "title": "ShopManager combines unrelated responsibilities",
+      "file_path": "shopmate/manager.py",
+      "start_line": 7,
+      "end_line": 7,
+      "evidence": "class ShopManager:",
+      "explanation": "This class coordinates user and order operations, uploads, report exports, and email/SMS notifications, in addition to managing a database connection. These unrelated responsibilities make the class harder to maintain and test.",
+      "rule_id": null,
+      "cwe": null,
+      "owasp": null,
+      "suggested_fix": "Split these responsibilities into focused services and keep ShopManager as a narrow fa\u00e7ade only if that coordination is needed.",
+      "confidence": 0.78,
+      "validated": true,
+      "fingerprint": "fe4ac1b8fa495176",
+      "origin": "llm",
+      "justification": "ShopManager combines database setup with user and order operations, and imports additional shop subsystems, supporting the finding that it acts as a broad coordinator. Its public methods accept caller-provided values, though this is a maintainability concern rather than a security flaw. No separation of responsibilities is shown. The excerpt is partial, so the full scope is not independently verifiable.",
+      "citations": [
+        "Python Secure Coding Guide",
+        "OWASP Cheat Sheet - Secrets Management - https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html"
+      ],
+      "status": "existing"
+    },
+    {
+      "id": "CG-0029",
+      "category": "code_smell",
+      "severity": "info",
+      "title": "Unused cache attribute",
+      "file_path": "shopmate/manager.py",
+      "start_line": 12,
+      "end_line": 12,
+      "evidence": "        self.cache = {}",
+      "explanation": "The cache is initialized but never read or updated anywhere in this file, leaving dead state that can mislead maintainers.",
+      "rule_id": null,
+      "cwe": null,
+      "owasp": null,
+      "suggested_fix": "Remove the attribute if it is unused, or implement and document the cache behavior.",
+      "confidence": 0.96,
+      "validated": true,
+      "fingerprint": "54ef2fd4ff225181",
+      "origin": "llm",
+      "justification": "`self.cache` is initialized but never used in the shown class, leaving dead state that can mislead maintainers. This is a maintainability issue, not a user-controlled or security-relevant path.",
+      "citations": [
+        "Python Secure Coding Guide",
+        "OWASP Cheat Sheet - Secrets Management - https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html"
+      ],
+      "status": "new"
+    },
+    {
+      "id": "CG-0030",
+      "category": "code_smell",
+      "severity": "info",
+      "title": "`json` imported but unused",
+      "file_path": "shopmate/notifications.py",
+      "start_line": 3,
+      "end_line": 3,
+      "evidence": "import json",
+      "explanation": "`json` imported but unused (Ruff F401: unused-import). https://docs.astral.sh/ruff/rules/unused-import",
+      "rule_id": "F401",
+      "cwe": null,
+      "owasp": null,
+      "suggested_fix": "Remove unused import: `json`",
+      "confidence": 0.99,
+      "validated": true,
+      "fingerprint": "f12f4f14a3832da8",
+      "origin": "static",
+      "justification": "The `json` import is unused in the shown file, a concrete but low-impact maintainability issue. It is not involved in any user-controlled operation or security-sensitive behavior.",
+      "citations": [
+        "Remediation Pattern - CWE-502 deserialization (json, safe_load)",
+        "Organisation Coding Standards ORG-SEC-006 Safe deserialisation",
+        "Remediation Pattern - CWE-611 XML external entities (defusedxml)"
+      ],
+      "status": "existing"
+    },
+    {
+      "id": "CG-0031",
+      "category": "code_smell",
+      "severity": "info",
+      "title": "Too many parameters in function definition (10 > 5)",
+      "file_path": "shopmate/orders.py",
+      "start_line": 27,
+      "end_line": 27,
+      "evidence": "def create_order(user, items, address, city, zip_code, phone, coupon, gift, notes, express):",
+      "explanation": "Too many parameters in function definition (10 > 5) (Ruff PLR0913: too-many-parameters). https://docs.astral.sh/ruff/rules/too-many-parameters",
+      "rule_id": "PLR0913",
+      "cwe": null,
+      "owasp": null,
+      "suggested_fix": "Review and remediate per PLR0913.",
+      "confidence": 0.94,
+      "validated": true,
+      "fingerprint": "128b315d01d30146",
+      "origin": "static",
+      "justification": "The function has ten positional parameters, making its interface harder to understand and maintain. This is a concrete maintainability issue, not a security flaw; no user-controlled-data path is shown.",
+      "citations": [
+        "Organisation Coding Standards ORG-STYLE-002 Function size and complexity",
+        "CWE-306 Missing Authentication for Critical Function - https://cwe.mitre.org/data/definitions/306.html",
+        "CWE-193 Off-by-one Error - https://cwe.mitre.org/data/definitions/193.html"
+      ],
+      "status": "existing"
+    },
+    {
+      "id": "CG-0032",
+      "category": "code_smell",
+      "severity": "info",
+      "title": "Unexplained shipping constants embedded in business logic",
+      "file_path": "shopmate/utils.py",
+      "start_line": 25,
+      "end_line": 25,
+      "evidence": "    return subtotal * 0.0825 + 4.99",
+      "explanation": "The tax rate and fixed shipping charge are unexplained numeric values embedded directly in the calculation, making business-rule changes harder to understand and maintain.",
+      "rule_id": null,
+      "cwe": null,
+      "owasp": null,
+      "suggested_fix": "Give the rate and fee descriptive names, or load them from the appropriate business configuration.",
+      "confidence": 0.98,
+      "validated": true,
+      "fingerprint": "a926f0129c491f15",
+      "origin": "llm",
+      "justification": "The tax rate and shipping fee are unexplained numeric literals in business logic, making rule changes harder to understand and maintain. This is a concrete maintainability issue, not a security flaw; the shown code does not establish user-controlled input or a mitigation.",
+      "citations": [
+        "Python Secure Coding Guide",
+        "OWASP Cheat Sheet - OS Command Injection Defense - https://cheatsheetseries.owasp.org/cheatsheets/OS_Command_Injection_Defense_Cheat_Sheet.html",
+        "CWE-78 Improper Neutralization of Special Elements used in an OS Command (OS Command Injection) - https://cwe.mitre.org/data/definitions/78.html"
+      ],
+      "status": "existing"
+    },
+    {
+      "id": "CG-0033",
+      "category": "code_smell",
+      "severity": "info",
+      "title": "Cryptic function and parameter names",
+      "file_path": "shopmate/utils.py",
+      "start_line": 28,
+      "end_line": 28,
+      "evidence": "def f(a, b, c):",
+      "explanation": "The function name and parameter names do not communicate the calculation\u2019s purpose or what the inputs represent.",
+      "rule_id": null,
+      "cwe": null,
+      "owasp": null,
+      "suggested_fix": "Use a descriptive function name and parameter names that reflect the values being combined.",
+      "confidence": 0.98,
+      "validated": true,
+      "fingerprint": "9565a621f40c016a",
+      "origin": "llm",
+      "justification": "The function name `f` and parameters `a`, `b`, and `c` obscure the purpose and meaning of the calculation, a concrete maintainability issue. The shown code does not establish that user-controlled data reaches it, and no naming mitigation is present.",
+      "citations": [
+        "Python Secure Coding Guide",
+        "OWASP Cheat Sheet - OS Command Injection Defense - https://cheatsheetseries.owasp.org/cheatsheets/OS_Command_Injection_Defense_Cheat_Sheet.html",
+        "CWE-78 Improper Neutralization of Special Elements used in an OS Command (OS Command Injection) - https://cwe.mitre.org/data/definitions/78.html"
+      ],
+      "status": "existing"
+    }
+  ],
+  "suppressed": [],
+  "dependency_scan": {
+    "vulnerable_packages": [
+      {
+        "package": "flask",
+        "installed": "3.1.1",
+        "fixed_versions": [
+          "3.1.3"
+        ],
+        "advisory": "PYSEC-2026-2151",
+        "finding_id": "CG-0003"
+      },
+      {
+        "package": "pyyaml",
+        "installed": "5.3.1",
+        "fixed_versions": [
+          "5.4"
+        ],
+        "advisory": "PYSEC-2021-142",
+        "finding_id": "CG-0004"
+      },
+      {
+        "package": "requests",
+        "installed": "2.32.4",
+        "fixed_versions": [
+          "2.33.0"
+        ],
+        "advisory": "PYSEC-2026-2275",
+        "finding_id": "CG-0017"
+      }
+    ],
+    "secrets": [
+      {
+        "finding_id": "CG-0005",
+        "file": "shopmate/config.py",
+        "line": 11,
+        "masked": "AWS_ACCESS_KEY_ID = \"AKIA***\""
+      },
+      {
+        "finding_id": "CG-0006",
+        "file": "shopmate/config.py",
+        "line": 12,
+        "masked": "STRIPE_API_KEY = \"sk_l***\""
+      }
+    ]
+  },
+  "code_quality": {
+    "smell_finding_ids": [
+      "CG-0023",
+      "CG-0024",
+      "CG-0025",
+      "CG-0026",
+      "CG-0027",
+      "CG-0028",
+      "CG-0029",
+      "CG-0030",
+      "CG-0031",
+      "CG-0032",
+      "CG-0033"
+    ],
+    "metrics": {
+      "smell_count": 11,
+      "files_with_smells": 6
+    }
+  },
+  "recommendations": {
+    "fix_first": [
+      "CG-0001",
+      "CG-0002"
+    ],
+    "fix_next": [
+      "CG-0003",
+      "CG-0004",
+      "CG-0005",
+      "CG-0006",
+      "CG-0007",
+      "CG-0008",
+      "CG-0009",
+      "CG-0010",
+      "CG-0011",
+      "CG-0012",
+      "CG-0013",
+      "CG-0014",
+      "CG-0015",
+      "CG-0016"
+    ],
+    "backlog": [
+      "CG-0017",
+      "CG-0018",
+      "CG-0019",
+      "CG-0020",
+      "CG-0021",
+      "CG-0022",
+      "CG-0023",
+      "CG-0024",
+      "CG-0025",
+      "CG-0026",
+      "CG-0027",
+      "CG-0028",
+      "CG-0029",
+      "CG-0030",
+      "CG-0031",
+      "CG-0032",
+      "CG-0033"
+    ]
+  },
+  "validation": {
+    "status": "approved",
+    "checks": [
+      {
+        "name": "required_fields",
+        "passed": true,
+        "detail": "ok (33 findings)"
+      },
+      {
+        "name": "paths_exist",
+        "passed": true,
+        "detail": "ok (33 findings)"
+      },
+      {
+        "name": "line_ranges",
+        "passed": true,
+        "detail": "ok (33 findings)"
+      },
+      {
+        "name": "evidence_matches",
+        "passed": true,
+        "detail": "ok (33 findings)"
+      },
+      {
+        "name": "summary_counts",
+        "passed": true,
+        "detail": "ok (33 findings)"
+      },
+      {
+        "name": "no_duplicates",
+        "passed": true,
+        "detail": "ok (33 findings)"
+      },
+      {
+        "name": "reference_ids",
+        "passed": true,
+        "detail": "ok (33 findings)"
+      },
+      {
+        "name": "judgement",
+        "passed": true,
+        "detail": "10 finding(s) judged, 0 defect(s)"
+      }
+    ],
+    "validated_at": "2026-12-14T13:28:31.405Z"
+  },
+  "appendix": {
+    "limitations": [
+      "Static analysis combined with LLM reasoning: findings can include false positives and miss defects.",
+      "The scan was partial: a file, token, tool-call or time limit was reached, so some files may be unscanned.",
+      "1 file(s) were skipped (deny-list, size or binary)."
+    ],
+    "config": {
+      "max_files": 200,
+      "max_tokens_per_file": 6000,
+      "max_tool_calls": 40,
+      "max_tokens_per_scan": 400000
+    }
+  }
+}

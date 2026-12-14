@@ -1,0 +1,30 @@
+{
+  "run": "exp-v1-rag-k5",
+  "timestamp": "2026-12-14T12:28:19.945Z",
+  "report": "",
+  "prompt_version": "v1",
+  "retrieval": "rag-k5",
+  "metrics": {
+    "recall": 0.7407,
+    "vulnerability_recall": 1.0,
+    "precision": 0.6857,
+    "f1": 0.7122,
+    "report_validity": 1.0,
+    "counts": {
+      "reported": 35,
+      "true_positive": 24,
+      "false_positive": 11,
+      "ground_truth": 27,
+      "matched": 20,
+      "missed_ids": [
+        "GT-012",
+        "GT-019",
+        "GT-020",
+        "GT-022",
+        "GT-023",
+        "GT-024",
+        "GT-026"
+      ]
+    }
+  }
+}

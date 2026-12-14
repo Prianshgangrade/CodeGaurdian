@@ -1,0 +1,73 @@
+{
+  "candidates": 46,
+  "validated": 30,
+  "rejected": [
+    {
+      "finding_id": "tmp-be393869",
+      "reason": "NOT_REAL: The value is explicitly identified as a test fixture, and its content is a dummy test password rather than a production credential. No user-controlled data or authentication use is shown."
+    },
+    {
+      "finding_id": "tmp-3ad05f92",
+      "reason": "NOT_REAL: import-only warning, the calls are judged separately"
+    },
+    {
+      "finding_id": "tmp-43e16946",
+      "reason": "NOT_REAL: import-only warning, the calls are judged separately"
+    },
+    {
+      "finding_id": "tmp-2a020c17",
+      "reason": "NOT_REAL: import-only warning, the calls are judged separately"
+    },
+    {
+      "finding_id": "tmp-d798c4c8",
+      "reason": "NOT_REAL: The finding is solely a line-length/style violation in a static SQL schema declaration. It is not a vulnerability or concrete maintainability issue."
+    },
+    {
+      "finding_id": "tmp-15bf7bac",
+      "reason": "NOT_REAL: This is solely a line-length/style warning on a fixed SQL schema declaration. It does not indicate a functional or security issue, and no user-controlled data is involved in the reported line."
+    },
+    {
+      "finding_id": "tmp-12137db2",
+      "reason": "NOT_REAL: This is a stylistic suggestion to combine two adjacent, equivalent guard conditions. The shown nesting is not sufficiently complex to constitute a concrete maintainability problem, and no functional bug or security issue is demonstrated."
+    },
+    {
+      "finding_id": "tmp-1b7df0f0",
+      "reason": "NOT_REAL: This is solely a line-length/style warning on the email send call. It does not identify a concrete bug or vulnerability; whether the values are user-controlled is irrelevant to the reported stylistic issue."
+    },
+    {
+      "finding_id": "tmp-fbae8d17",
+      "reason": "NOT_REAL: This is solely a line-length/style violation (Ruff E501), which is not a concrete maintainability or security issue. The line\u2019s values may be dynamic, but that does not make the reported formatting issue a vulnerability."
+    },
+    {
+      "finding_id": "tmp-d1c35968",
+      "reason": "NOT_REAL: The reported E501 finding is purely stylistic; line length does not create a functional or security issue. Separately, interpolating customer and status directly into SQL may enable SQL injection if those arguments are user-controlled; parameterized queries should be used."
+    },
+    {
+      "finding_id": "tmp-10a38438",
+      "reason": "NOT_REAL: This is only a line-length/style warning. The query uses a parameterized placeholder for `status`; the line length itself causes no functional or security issue."
+    },
+    {
+      "finding_id": "tmp-cecfb99c",
+      "reason": "NOT_REAL: This is only a line-length/style warning on a comment, which is purely stylistic and not a substantive finding."
+    },
+    {
+      "finding_id": "tmp-ec593fe0",
+      "reason": "NOT_REAL: This is a purely stylistic line-length violation in a docstring. It does not create a functional or security issue."
+    },
+    {
+      "finding_id": "tmp-92b66a82",
+      "reason": "NOT_REAL: This is only a line-length/style warning, which is not a concrete defect. The query is parameterized, and no security issue is indicated."
+    },
+    {
+      "finding_id": "tmp-f04bd745",
+      "reason": "NOT_REAL: This is only a line-length/style warning, which is not a substantive finding. The SQL uses a parameterized query, so the user-supplied name is not interpolated into the statement."
+    },
+    {
+      "finding_id": "tmp-4a08e9b2",
+      "reason": "NOT_REAL: This is solely a line-length/style violation; it does not indicate a functional or security issue."
+    }
+  ],
+  "precision_candidates": 0.5435,
+  "precision_validated": 0.7667,
+  "improved": true
+}

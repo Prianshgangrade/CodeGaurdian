@@ -1,0 +1,9 @@
+{
+  "name": "long-parameter-list-unused-var",
+  "description": "Adds a helper with ten parameters and an unused local variable.",
+  "expected_decision": "APPROVE_WITH_WARNINGS",
+  "expected_blocking_cwe": [],
+  "changed_files": [
+    "shop/orders.py"
+  ]
+}

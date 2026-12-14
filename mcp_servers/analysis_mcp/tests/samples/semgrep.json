@@ -1,0 +1,117 @@
+{
+ "version": "1.189.0",
+ "results": [
+  {
+   "check_id": "C.Training.CodeGuardian.mcp_servers.analysis_mcp.rules.cg.python.sql-injection",
+   "path": "app\\db.py",
+   "start": {
+    "line": 7,
+    "col": 5,
+    "offset": 82
+   },
+   "end": {
+    "line": 8,
+    "col": 23,
+    "offset": 159
+   },
+   "extra": {
+    "message": "SQL query built with string formatting or concatenation and passed to execute()",
+    "metadata": {
+     "category": "security",
+     "cwe": [
+      "CWE-89: Improper Neutralization of Special Elements used in an SQL Command"
+     ],
+     "owasp": [
+      "A03:2021 - Injection"
+     ]
+    },
+    "severity": "ERROR",
+    "fingerprint": "requires login",
+    "lines": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  }
+ ],
+ "errors": [],
+ "paths": {
+  "scanned": [
+   "app\\__init__.py",
+   "app\\db.py",
+   "app\\settings.py"
+  ]
+ },
+ "time": {
+  "rules": [],
+  "rules_parse_time": 0.011000633239746094,
+  "profiling_times": {
+   "config_time": 0.22538113594055176,
+   "core_time": 12.758715391159058,
+   "ignores_time": 0.0009937286376953125,
+   "total_time": 13.000095844268799
+  },
+  "parsing_time": {
+   "total_time": 0.025016307830810547,
+   "per_file_time": {
+    "mean": 0.0050032615661621095,
+    "std_dev": 1.881559686353285e-05
+   },
+   "very_slow_stats": {
+    "time_ratio": 0.0,
+    "count_ratio": 0.0
+   },
+   "very_slow_files": []
+  },
+  "scanning_time": {
+   "total_time": 0.04200387001037598,
+   "per_file_time": {
+    "mean": 0.014001290003458658,
+    "std_dev": 4.666784977618792e-06
+   },
+   "very_slow_stats": {
+    "time_ratio": 0.0,
+    "count_ratio": 0.0
+   },
+   "very_slow_files": []
+  },
+  "matching_time": {
+   "total_time": 0.01598811149597168,
+   "per_file_and_rule_time": {
+    "mean": 0.0031976222991943358,
+    "std_dev": 6.951369718990464e-06
+   },
+   "very_slow_stats": {
+    "time_ratio": 0.0,
+    "count_ratio": 0.0
+   },
+   "very_slow_rules_on_files": []
+  },
+  "tainting_time": {
+   "total_time": 0.0,
+   "per_def_and_rule_time": {
+    "mean": 0.0,
+    "std_dev": 0.0
+   },
+   "very_slow_stats": {
+    "time_ratio": 0.0,
+    "count_ratio": 0.0
+   },
+   "very_slow_rules_on_defs": []
+  },
+  "fixpoint_timeouts": [],
+  "prefiltering": {
+   "project_level_time": 0.0,
+   "file_level_time": 0.0,
+   "rules_with_project_prefilters_ratio": 0.0,
+   "rules_with_file_prefilters_ratio": 0.8571428571428571,
+   "rules_selected_ratio": 0.23809523809523808,
+   "rules_matched_ratio": 0.23809523809523808
+  },
+  "targets": [],
+  "total_bytes": 0,
+  "max_memory_bytes": 93410944
+ },
+ "engine_requested": "OSS",
+ "skipped_rules": [],
+ "profiling_results": []
+}

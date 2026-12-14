@@ -1,0 +1,10 @@
+{
+  "name": "docs-only-architecture-changelog",
+  "description": "Documentation only: architecture notes and changelog.",
+  "expected_decision": "APPROVE",
+  "expected_blocking_cwe": [],
+  "changed_files": [
+    "CHANGELOG.md",
+    "docs/architecture.md"
+  ]
+}

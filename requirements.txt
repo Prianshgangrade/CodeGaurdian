@@ -1,0 +1,31 @@
+# Shared dev/runtime dependencies (root .venv, Python 3.12). Exact installed versions are recorded in harness/progress.md.
+pydantic>=2.9,<3
+fastapi>=0.115
+uvicorn>=0.32
+httpx>=0.27
+python-multipart>=0.0.9
+pyyaml>=6
+langchain>=0.3
+langchain-openai>=0.2
+langgraph>=0.2
+mcp>=1.2,<2   # 2.x renamed FastMCP->MCPServer; spec/docs target 1.x
+openai>=1.50
+azure-identity>=1.19
+azure-search-documents>=11.5
+azure-cosmos>=4.7
+azure-storage-blob>=12.23
+azure-keyvault-secrets>=4.9
+pytest>=8
+ruff>=0.8
+pre-commit>=4
+langgraph-checkpoint-sqlite>=2
+a2a-sdk>=0.3
+bandit>=1.7
+pip-audit>=2.7
+xhtml2pdf>=0.2.16
+semgrep>=1.100
+pyjwt[crypto]>=2
+azure-monitor-opentelemetry>=1.6
+agent-framework-core==1.27.0
+agent-framework-orchestrations==1.4.2
+azure-ai-projects>=2.12

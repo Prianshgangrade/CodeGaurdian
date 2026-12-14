@@ -1,0 +1,17 @@
+--- a/shop/orders.py
++++ b/shop/orders.py
+@@ -1,4 +1,6 @@
+ """Order lookups."""
++
++import pickle
+ 
+ from shop.db import fetch_all, fetch_one
+ 
+@@ -9,3 +11,7 @@
+ 
+ def list_orders(conn, status):
+     return fetch_all(conn, "SELECT id, customer, total_inr, status FROM orders WHERE status = ?", (status,))
++
++
++def load_cart(data):
++    return pickle.loads(data)

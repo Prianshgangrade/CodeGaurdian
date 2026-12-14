@@ -1,0 +1,10 @@
+{
+  "name": "docs-only-readme-usage",
+  "description": "Documentation only: README and usage guide.",
+  "expected_decision": "APPROVE",
+  "expected_blocking_cwe": [],
+  "changed_files": [
+    "README.md",
+    "docs/usage.md"
+  ]
+}

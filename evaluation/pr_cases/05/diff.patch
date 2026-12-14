@@ -1,0 +1,18 @@
+--- a/README.md
++++ b/README.md
+@@ -5,3 +5,7 @@
+ ## Run the tests
+ 
+     python -m pytest
++
++## Configuration
++
++Set `SHOP_DB` to the sqlite file and `SHOP_API_TOKEN` to your API token.
+--- a/docs/usage.md
++++ b/docs/usage.md
+@@ -2,3 +2,5 @@
+ 
+ Create a connection with `shop.db.get_connection`, then call the helpers in `shop.users` and `shop.orders`.
+ All queries are parameterised; pass values as a tuple.
++
++Example: `orders.list_orders(conn, "open")` returns every open order.

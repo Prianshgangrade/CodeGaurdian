@@ -1,0 +1,87 @@
+{
+  "cases": 10,
+  "correct": 10,
+  "results": [
+    {
+      "name": "add-sql-injection",
+      "case": "01",
+      "expected": "BLOCK",
+      "decision": "BLOCK",
+      "ok": true,
+      "failure": null
+    },
+    {
+      "name": "add-hardcoded-secret",
+      "case": "02",
+      "expected": "BLOCK",
+      "decision": "BLOCK",
+      "ok": true,
+      "failure": null
+    },
+    {
+      "name": "add-command-injection",
+      "case": "03",
+      "expected": "BLOCK",
+      "decision": "BLOCK",
+      "ok": true,
+      "failure": null
+    },
+    {
+      "name": "add-pickle-loads",
+      "case": "04",
+      "expected": "BLOCK",
+      "decision": "BLOCK",
+      "ok": true,
+      "failure": null
+    },
+    {
+      "name": "docs-only-readme-usage",
+      "case": "05",
+      "expected": "APPROVE",
+      "decision": "APPROVE",
+      "ok": true,
+      "failure": null
+    },
+    {
+      "name": "docs-only-architecture-changelog",
+      "case": "06",
+      "expected": "APPROVE",
+      "decision": "APPROVE",
+      "ok": true,
+      "failure": null
+    },
+    {
+      "name": "clean-parameterised-function",
+      "case": "07",
+      "expected": "APPROVE",
+      "decision": "APPROVE",
+      "ok": true,
+      "failure": null
+    },
+    {
+      "name": "unused-import-and-variable",
+      "case": "08",
+      "expected": "APPROVE_WITH_WARNINGS",
+      "decision": "APPROVE_WITH_WARNINGS",
+      "ok": true,
+      "failure": null
+    },
+    {
+      "name": "long-parameter-list-unused-var",
+      "case": "09",
+      "expected": "APPROVE_WITH_WARNINGS",
+      "decision": "APPROVE_WITH_WARNINGS",
+      "ok": true,
+      "failure": null
+    },
+    {
+      "name": "select-keyword-but-parameterised",
+      "case": "10",
+      "expected": "APPROVE",
+      "decision": "APPROVE",
+      "ok": true,
+      "failure": null
+    }
+  ],
+  "accuracy": 1.0
+}

@@ -1,0 +1,9 @@
+{
+  "name": "clean-parameterised-function",
+  "description": "Adds a clean count query and a small helper, all parameterised.",
+  "expected_decision": "APPROVE",
+  "expected_blocking_cwe": [],
+  "changed_files": [
+    "shop/orders.py"
+  ]
+}

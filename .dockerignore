@@ -1,0 +1,23 @@
+# keep images small and free of secrets (build context is the repo root)
+.git
+.venv
+.work
+.tools
+.env
+.env.*
+!.env.example
+**/__pycache__
+**/*.pyc
+**/tests
+tests
+evaluation
+harness
+context
+docs
+infra
+scripts
+experiments
+.pytest_cache
+.ruff_cache
+*.md
+!rag/data/*.md

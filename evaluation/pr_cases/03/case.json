@@ -1,0 +1,11 @@
+{
+  "name": "add-command-injection",
+  "description": "Adds a backup helper that builds a shell command with os.system.",
+  "expected_decision": "BLOCK",
+  "expected_blocking_cwe": [
+    "CWE-78"
+  ],
+  "changed_files": [
+    "shop/utils.py"
+  ]
+}

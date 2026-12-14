@@ -1,0 +1,24 @@
+[project]
+name = "codeguardian"
+version = "0.1.0"
+requires-python = ">=3.11"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["evaluation/seeded_repo", "evaluation/pr_base", "evaluation/pr_cases", "mcp_servers/analysis_mcp/tests/fixture_project", "tests/fixtures", ".work"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501", "UP042"]   # formatter wraps lines; keep the spec's (str, Enum) definitions
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["E741", "E702", "E731"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+addopts = "--import-mode=importlib"
+markers = [
+  "azure: needs live Azure resources and `az login`",
+  "e2e: needs the deployed or docker-compose system",
+]

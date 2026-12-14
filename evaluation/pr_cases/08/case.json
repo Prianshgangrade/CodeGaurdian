@@ -1,0 +1,9 @@
+{
+  "name": "unused-import-and-variable",
+  "description": "Adds an unused import and an unused local variable (lint-level issues only).",
+  "expected_decision": "APPROVE_WITH_WARNINGS",
+  "expected_blocking_cwe": [],
+  "changed_files": [
+    "shop/utils.py"
+  ]
+}

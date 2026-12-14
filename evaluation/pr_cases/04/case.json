@@ -1,0 +1,11 @@
+{
+  "name": "add-pickle-loads",
+  "description": "Adds cart restore that unpickles request data.",
+  "expected_decision": "BLOCK",
+  "expected_blocking_cwe": [
+    "CWE-502"
+  ],
+  "changed_files": [
+    "shop/orders.py"
+  ]
+}

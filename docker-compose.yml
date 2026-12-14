@@ -1,0 +1,133 @@
+# CodeGuardian AI - local container stack (context/01 section 1). Build context = repo root.
+#   docker compose up --build                      # orchestrator + 3 MCP servers, agents run in-process (AGENT_MODE=inprocess)
+#   AGENT_MODE=a2a docker compose --profile a2a up --build   # + the five A2A agent services
+# Config comes from .env (copy of .env.example); the *_URL settings below override the localhost defaults in it so
+# containers reach each other by service name. Only the orchestrator publishes a host port.
+# Azure auth in containers: DefaultAzureCredential cannot see your `az login` - see README "Containers" for the options.
+
+x-common-env: &common-env
+  REPO_MCP_URL: http://repo-mcp:8101/mcp
+  ANALYSIS_MCP_URL: http://analysis-mcp:8102/mcp
+  GITHUB_MCP_URL: http://github-mcp:8103/mcp
+  SCANNER_A2A_URL: http://scanner-agent:8001
+  VALIDATOR_A2A_URL: http://validator-agent:8002
+  REPORT_A2A_URL: http://report-agent:8003
+  REPORT_VALIDATOR_A2A_URL: http://report-validator-agent:8004
+  PRGATE_A2A_URL: http://pr-gate-agent:8005
+  AGENT_MODE: ${AGENT_MODE:-inprocess}
+
+services:
+  orchestrator:
+    build: { context: ., dockerfile: services/orchestrator/Dockerfile }
+    image: cg-orchestrator
+    env_file: [{ path: .env, required: false }]
+    environment:
+      <<: *common-env
+      PORT: "8000"
+      WORK_DIR: /state
+    ports: ["8000:8000"]            # the only published host port
+    volumes: ["state:/state"]       # run records, checkpoints and local reports (STORE/REPORT_BACKEND=local)
+    depends_on:
+      repo-mcp: { condition: service_healthy }
+      analysis-mcp: { condition: service_healthy }
+      github-mcp: { condition: service_healthy }
+
+  scanner-agent:
+    build: { context: ., dockerfile: services/scanner_agent/Dockerfile }
+    image: cg-scanner-agent
+    profiles: ["a2a"]
+    env_file: [{ path: .env, required: false }]
+    environment:
+      <<: *common-env
+      PORT: "8001"
+      WORK_DIR: /state
+    expose: ["8001"]
+    depends_on:
+      repo-mcp: { condition: service_healthy }
+
+  validator-agent:
+    build: { context: ., dockerfile: services/validator_agent/Dockerfile }
+    image: cg-validator-agent
+    profiles: ["a2a"]
+    env_file: [{ path: .env, required: false }]
+    environment:
+      <<: *common-env
+      PORT: "8002"
+      WORK_DIR: /state
+    expose: ["8002"]
+    depends_on:
+      repo-mcp: { condition: service_healthy }
+
+  report-agent:
+    build: { context: ., dockerfile: services/report_agent/Dockerfile }
+    image: cg-report-agent
+    profiles: ["a2a"]
+    env_file: [{ path: .env, required: false }]
+    environment:
+      <<: *common-env
+      PORT: "8003"
+      WORK_DIR: /state
+    expose: ["8003"]
+    depends_on:
+      repo-mcp: { condition: service_healthy }
+
+  report-validator-agent:
+    build: { context: ., dockerfile: services/report_validator_agent/Dockerfile }
+    image: cg-report-validator-agent
+    profiles: ["a2a"]
+    env_file: [{ path: .env, required: false }]
+    environment:
+      <<: *common-env
+      PORT: "8004"
+      WORK_DIR: /state
+    expose: ["8004"]
+    depends_on:
+      repo-mcp: { condition: service_healthy }
+
+  pr-gate-agent:
+    build: { context: ., dockerfile: services/pr_gate_agent/Dockerfile }
+    image: cg-pr-gate-agent
+    profiles: ["a2a"]
+    env_file: [{ path: .env, required: false }]
+    environment:
+      <<: *common-env
+      PORT: "8005"
+      WORK_DIR: /state
+    expose: ["8005"]
+    depends_on:
+      repo-mcp: { condition: service_healthy }
+
+  repo-mcp:
+    build: { context: ., dockerfile: mcp_servers/repo_mcp/Dockerfile }
+    image: cg-repo-mcp
+    env_file: [{ path: .env, required: false }]
+    environment:
+      <<: *common-env
+      PORT: "8101"
+      WORK_DIR: /work
+    expose: ["8101"]
+    volumes: ["work:/work"]         # writes clones to /work/<scan_id>
+
+  analysis-mcp:
+    build: { context: ., dockerfile: mcp_servers/analysis_mcp/Dockerfile }
+    image: cg-analysis-mcp
+    env_file: [{ path: .env, required: false }]
+    environment:
+      <<: *common-env
+      PORT: "8102"
+      WORK_DIR: /work
+    expose: ["8102"]
+    volumes: ["work:/work:ro"]      # reads what repo-mcp cloned
+
+  github-mcp:
+    build: { context: ., dockerfile: mcp_servers/github_mcp/Dockerfile }
+    image: cg-github-mcp
+    env_file: [{ path: .env, required: false }]
+    environment:
+      <<: *common-env
+      PORT: "8103"
+    expose: ["8103"]
+
+volumes:
+  work: {}
+  state: {}

@@ -12,6 +12,7 @@ from common.http import ApiError
 from common.logging import bind, get_logger
 from common.mcp_client import ToolClient
 from common.memory import FeedbackMemory
+from common.metrics import METRICS, Metrics
 from common.stores import DocStore
 from common.telemetry import ScanTelemetry
 from common.timeutil import now_iso
@@ -37,6 +38,7 @@ class OrchestratorService:
         store: DocStore,
         checkpointer: Any,
         executor: Any = None,
+        metrics: Metrics | None = None,
     ):
         self.cfg, self.tools, self.store = cfg, graph_deps.tools, store
         self.clock = graph_deps.clock
@@ -45,6 +47,7 @@ class OrchestratorService:
         self.graph = build_graph(graph_deps, checkpointer)
         self.runs = RunRecorder(store)
         self.telemetry = ScanTelemetry()
+        self.metrics = metrics or METRICS
         self.feedback = FeedbackMemory(store)
         self.executor = executor or ThreadPoolExecutor(max_workers=4, thread_name_prefix="scan")
 
@@ -99,19 +102,43 @@ class OrchestratorService:
             )
         except Exception:  # noqa: BLE001 - telemetry must never break a run
             log.warning("telemetry failed")
+        try:
+            rej = len(v.get("rejected", []))
+            self.metrics.record_scan(
+                v.get("mode", "full"),
+                fields["status"],
+                fields["duration_ms"],
+                total_usage(v),
+                fields["counts"],
+                fields["decision"],
+                candidates=len(v.get("validated_findings", [])) + rej,
+                rejected=rej,
+            )
+        except Exception:  # noqa: BLE001 - metrics must never break a run either
+            log.warning("prometheus metrics failed")
 
     def _run(self, scan_id: str, state: dict | None) -> None:
         started = self.clock()
-        with bind(scan_id=scan_id):
-            try:
-                self.graph.invoke(state, self._config(scan_id))
-                self._finalize(scan_id, started)
-            except Exception as e:  # noqa: BLE001 - last resort: never leave a run `running`
-                log.exception("run crashed", extra={"error_type": type(e).__name__})
+        self.metrics.active.inc()
+        try:
+            with bind(scan_id=scan_id):
                 try:
-                    self.runs.update(scan_id, status="failed", errors=[f"crash: {type(e).__name__}: {e}"])
-                except KeyError:
-                    pass
+                    self.graph.invoke(state, self._config(scan_id))
+                    self._finalize(scan_id, started)
+                except Exception as e:  # noqa: BLE001 - last resort: never leave a run `running`
+                    log.exception("run crashed", extra={"error_type": type(e).__name__})
+                    try:
+                        self.runs.update(scan_id, status="failed", errors=[f"crash: {type(e).__name__}: {e}"])
+                    except KeyError:
+                        pass
+                    try:
+                        self.metrics.record_crash(
+                            (state or {}).get("mode") or (self.runs.find(scan_id) or {}).get("mode", "full")
+                        )
+                    except Exception:  # noqa: BLE001
+                        log.warning("prometheus metrics failed")
+        finally:
+            self.metrics.active.dec()
 
     # ------------------------------------------------------------------ entry points
     def start_scan(self, repo_url: str, ref: str = "main", name: str | None = None) -> str:

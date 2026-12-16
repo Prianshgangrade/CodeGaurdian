@@ -1,0 +1,61 @@
+# Optional monitoring stack (D20): Prometheus + Grafana + cAdvisor + node-exporter. Use together with the main file:
+#   docker compose -f docker-compose.yml -f docker-compose.monitoring.yml up -d --build
+# Set GRAFANA_ADMIN_PASSWORD in .env first. Rule: only the orchestrator has external ingress, so Grafana (3000) and Prometheus (9090)
+# listen on the VM's loopback only. Reach them with an SSH tunnel:  ssh -L 3000:localhost:3000 -L 9090:localhost:9090 <user>@<vm>
+# then open http://localhost:3000 (log in as admin). To publish Grafana anyway set GRAFANA_BIND=0.0.0.0 in .env and restrict
+# port 3000 in the cloud firewall to your own IP. The orchestrator's metrics port (9100) is only reachable inside the compose network.
+# Dashboards live in infra/monitoring/grafana/dashboards.
+services:
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=${PROMETHEUS_RETENTION:-15d}
+    ports: ["127.0.0.1:9090:9090"]
+    volumes: ["./infra/monitoring/prometheus:/etc/prometheus:ro", "prometheus_data:/prometheus"]
+    depends_on: [orchestrator, cadvisor, node-exporter]
+
+  grafana:
+    image: grafana/grafana:13.3.3
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD in .env}"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/codeguardian-overview.json
+    ports: ["${GRAFANA_BIND:-127.0.0.1}:3000:3000"]
+    volumes:
+      - ./infra/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    depends_on: [prometheus]
+
+  cadvisor:                       # per-container resource usage; reads the Docker host, so it needs these mounts
+    image: ghcr.io/google/cadvisor:v0.61.1
+    restart: unless-stopped
+    privileged: true
+    devices: ["/dev/kmsg"]
+    command: ["--docker_only=true", "--housekeeping_interval=15s"]
+    expose: ["8080"]
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+      - /dev/disk/:/dev/disk:ro
+
+  node-exporter:                  # CPU / memory / disk / load of the VM
+    image: prom/node-exporter:v1.12.1
+    restart: unless-stopped
+    command: ["--path.rootfs=/host"]
+    expose: ["9100"]
+    volumes: ["/:/host:ro,rslave"]
+
+volumes:
+  prometheus_data: {}
+  grafana_data: {}

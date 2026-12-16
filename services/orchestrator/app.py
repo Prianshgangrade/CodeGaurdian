@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import time
 from pathlib import Path
 from typing import Literal
 
@@ -15,6 +16,7 @@ from pydantic import BaseModel, Field
 from common.config import Settings
 from common.http import ApiError, create_app
 from common.memory import DECISIONS
+from common.metrics import route_label
 from services.orchestrator.service import OrchestratorService
 from services.orchestrator.uploads import extract_zip, seed_demo
 
@@ -65,6 +67,17 @@ def valid_signature(secret: str | None, body: bytes, header: str | None) -> bool
 def create_orchestrator_app(cfg: Settings, svc: OrchestratorService):
     app = create_app("orchestrator")
     assert DECISIONS  # feedback decisions come from common.memory
+
+    @app.middleware("http")
+    async def http_metrics(request: Request, call_next):
+        started = time.perf_counter()
+        status = 500
+        try:
+            response = await call_next(request)
+            status = response.status_code
+            return response
+        finally:  # the route is only known after routing, so it is read from the scope here
+            svc.metrics.record_http(request.method, route_label(request.scope), status, time.perf_counter() - started)
 
     async def developer(x_api_key: str | None = Header(default=None)) -> None:
         if not _eq(x_api_key, cfg.api_key) and not _eq(x_api_key, cfg.reviewer_key):

@@ -1,0 +1,45 @@
+# Alert rules, evaluated by Prometheus and shown in Grafana (Alerting > Alert rules, and the "Firing alerts" table on the
+# overview dashboard). No notifier is configured: add an Alertmanager if you want e-mail / Teams / Slack.
+groups:
+  - name: codeguardian
+    rules:
+      - alert: OrchestratorDown
+        expr: up{job="orchestrator"} == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: The orchestrator metrics endpoint is not answering
+          description: Prometheus cannot scrape orchestrator:9100 - the service is down or restarting. Check `docker compose ps`.
+      - alert: ScanFailed
+        expr: sum(increase(codeguardian_scans_total{status="failed"}[15m])) > 0
+        labels: { severity: warning }
+        annotations:
+          summary: A scan failed in the last 15 minutes
+          description: A run ended in status failed (timeout, unreachable agent, report validation). PR scans fail closed (BLOCK).
+      - alert: ScanSlow
+        expr: histogram_quantile(0.95, sum by (le) (increase(codeguardian_scan_duration_seconds_bucket[1h]))) > 600
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: p95 scan duration is above 10 minutes
+          description: Scans are close to the timeout. Look at model latency and the size of the scanned repositories.
+      - alert: ContainerRestarted
+        expr: changes(container_start_time_seconds{name=~".+"}[10m]) > 0
+        labels: { severity: warning }
+        annotations:
+          summary: "Container {{ $labels.name }} restarted"
+          description: A container started again within the last 10 minutes (crash loop, out of memory or a deploy).
+      - alert: HostMemoryLow
+        expr: node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes < 0.10
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: Less than 10% of the VM memory is available
+          description: Semgrep is the heavy part of a scan. Consider a bigger VM or fewer parallel scans.
+      - alert: HostDiskLow
+        expr: node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"} < 0.15
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: Less than 15% of the VM disk is free
+          description: Clones, uploads, reports and Docker images fill the disk. `docker system prune` removes unused images.

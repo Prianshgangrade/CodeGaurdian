@@ -1,0 +1,18 @@
+# Prometheus for the self-hosted CodeGuardian stack (D20). Scrape targets are compose service names, so this file only works
+# together with docker-compose.monitoring.yml. Nothing here is secret.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+scrape_configs:
+  - job_name: orchestrator          # codeguardian_* application metrics (common/metrics.py), internal port METRICS_PORT
+    static_configs: [{ targets: ["orchestrator:9100"] }]
+  - job_name: cadvisor              # per-container CPU / memory / network / disk (repo-mcp, analysis-mcp, orchestrator, ...)
+    static_configs: [{ targets: ["cadvisor:8080"] }]
+  - job_name: node                  # the VM itself
+    static_configs: [{ targets: ["node-exporter:9100"] }]
+  - job_name: prometheus
+    static_configs: [{ targets: ["localhost:9090"] }]

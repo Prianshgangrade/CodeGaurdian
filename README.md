@@ -88,6 +88,9 @@ The orchestrator serves a web UI at `http://localhost:8000/` (no build step, pla
 - Real PR gating: [docs/github-app-setup.md](docs/github-app-setup.md). Try the whole PR path with **no GitHub at all**: `python scripts/pr_demo.py`
   (local stand-in for the GitHub API; three PRs and a reviewer override).
 
+- Monitoring dashboards (Prometheus + Grafana, optional): `docker compose -f docker-compose.yml -f docker-compose.monitoring.yml up -d --build`,
+  see [docs/deploy-vm.md](docs/deploy-vm.md) section 7. Dashboards are in `infra/monitoring/grafana/dashboards/`.
+
 ## Containers
 
 `docker compose up -d --build` starts the orchestrator (UI + API on `localhost:8000`), repo-mcp and analysis-mcp; the agents run inside the

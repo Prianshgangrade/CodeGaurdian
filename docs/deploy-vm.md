@@ -62,6 +62,25 @@ Try the whole PR path first with no GitHub at all: `python scripts/pr_demo.py` (
 | Back up history and reports | `docker run --rm -v codeguardian_state:/s -v "$PWD":/b alpine tar czf /b/state.tgz -C /s .` |
 | A2A mode (separate agent containers) | `AGENT_MODE=a2a docker compose --profile a2a up -d --build` |
 
+## 7. Monitoring: Prometheus + Grafana (optional, decision D20)
+Four more containers: **Prometheus** (stores the metrics), **Grafana** (dashboards), **cAdvisor** (CPU / memory / network / disk per container) and **node-exporter** (the VM itself). The orchestrator exports its own `codeguardian_*` metrics on an internal port (9100) that is never published.
+```bash
+echo "GRAFANA_ADMIN_PASSWORD=$(openssl rand -hex 16)" >> .env       # required; read it back with: grep GRAFANA_ADMIN_PASSWORD .env
+docker compose -f docker-compose.yml -f docker-compose.monitoring.yml up -d --build
+docker compose -f docker-compose.yml -f docker-compose.monitoring.yml ps
+```
+Grafana and Prometheus listen on the VM's loopback only (the rule is that just the orchestrator is reachable from outside). Open Grafana with an SSH tunnel from your own computer:
+```powershell
+ssh -L 3000:localhost:3000 -L 9090:localhost:9090 azureuser@<vm-ip>      # keep this window open
+```
+then browse to `http://localhost:3000`, user `admin`, the password above. Two dashboards are provisioned in the folder **CodeGuardian** (the Overview is the home page):
+- **CodeGuardian - Overview**: scans finished, running now, failed, PR block rate, validator rejection rate, tokens per scan (the tiles of `infra/workbook.json`), plus scans over time, outcome, duration (avg and p95), findings by severity, PR gate decisions, token and tool-call usage, API request rate / latency / errors and the firing alerts.
+- **CodeGuardian - Infrastructure**: per-container CPU, memory, network, disk I/O, uptime and restarts, and VM CPU / memory / disk / load.
+
+Run a scan (the UI's demo button) and the Overview fills in within 15 to 30 seconds. Alert rules (orchestrator down, scan failed, slow scans, container restarted, low memory or disk) are in `infra/monitoring/prometheus/alerts.yml`; they show in Grafana under *Alerting*, but nothing is sent anywhere until you add an Alertmanager.
+To publish Grafana directly instead of tunnelling, put `GRAFANA_BIND=0.0.0.0` in `.env`, recreate, and add an Azure inbound rule for port 3000 limited to your own IP. Data lives in the `prometheus_data` and `grafana_data` volumes (retention 15 days, `PROMETHEUS_RETENTION` changes it). Edit dashboards by changing the JSON in `infra/monitoring/grafana/dashboards/` and `git pull`; they reload within 30 seconds.
+Stop only the monitoring: `docker compose -f docker-compose.yml -f docker-compose.monitoring.yml stop prometheus grafana cadvisor node-exporter`. Always pass both `-f` files for later commands, or compose will treat the monitoring containers as orphans.
+
 ## Security notes for this mode
 - Uploaded archives are validated and unpacked by plain Python (no zip-slip, no symlinks, size and file-count limits) and **never executed**; analysers read them as text only. Files such as `.env`, `*.pem`, `*.key` are never read or sent to the model.
 - Only the orchestrator publishes a port. repo-mcp, analysis-mcp and github-mcp are reachable only inside the compose network, and need the shared `INTERNAL_API_KEY`.

@@ -111,6 +111,7 @@ class Settings(BaseModel):
     a2a_retries: int = 1
     applicationinsights_connection_string: str = ""
     port: int = 8000
+    metrics_port: int = 9100  # Prometheus scrape port (D20), internal to the compose network; 0 disables it
     store_backend: str = "local"
     rag_backend: str = "local"
     report_backend: str = "local"

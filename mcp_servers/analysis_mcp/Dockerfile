@@ -4,10 +4,11 @@ FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PORT=8102 WORK_DIR=/work
 ARG GITLEAKS_VERSION=8.30.1
 RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates git \
- && curl -sSfL -o /tmp/gl.tgz https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz \
+ && curl -sSfL -o /tmp/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz \
  && curl -sSfL -o /tmp/gl.sha https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_checksums.txt \
  && (cd /tmp && grep " gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz$" gl.sha | sha256sum -c -) \
- && tar -xzf /tmp/gl.tgz -C /usr/local/bin gitleaks && rm -rf /tmp/gl.* /var/lib/apt/lists/*
+ && tar -xzf /tmp/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz -C /usr/local/bin gitleaks \
+ && rm -rf /tmp/gitleaks_* /tmp/gl.sha /var/lib/apt/lists/*
 WORKDIR /app
 COPY mcp_servers/analysis_mcp/requirements.txt /tmp/requirements.txt
 RUN pip install -r /tmp/requirements.txt

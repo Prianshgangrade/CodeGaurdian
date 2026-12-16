@@ -11,6 +11,7 @@
 **/tests
 tests
 evaluation
+!evaluation/seeded_repo
 harness
 context
 docs

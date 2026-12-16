@@ -81,3 +81,9 @@ def test_VM_003_docs_for_the_vm_and_github_app_exist_and_cover_the_steps():
         "branch protection",
     ):
         assert needle.lower() in gh.lower(), needle
+
+
+def test_VM_002_dockerignore_lets_the_seeded_repo_into_the_build_context():
+    ignore = (ROOT / ".dockerignore").read_text(encoding="utf-8").splitlines()
+    assert "evaluation" in ignore and ignore.index("!evaluation/seeded_repo") > ignore.index("evaluation")
+    assert not list((ROOT / "evaluation" / "seeded_repo").rglob("tests"))

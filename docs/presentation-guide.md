@@ -129,22 +129,25 @@ Along the way four real bugs were found by running it live: a sequential validat
 with a model that rejects `temperature=0`, advisory text cut off mid-word, and generic "review and remediate" fix text
 that the report validator's judge rightly rejected.
 
-## 7. Demo script (about 5 minutes)
+## 7. Demo script (about 6 minutes)
 
-1. Show `docs` architecture and the gate rule: "the LLM never decides the gate" (`common/gate.py`, 60 lines).
-2. Start the stack: `bash scripts/run_local.sh`, then `curl localhost:8000/health`.
-3. Post a scan of the seeded repo (`POST /scans`), watch status `queued -> running -> completed`.
-4. Open `report.html`: the executive summary, a critical finding with evidence and a fix, the masked secret, the
-   validation record.
-5. Show a BLOCK: unit-level demo of the PR flow (`python -m pytest services/orchestrator -k WHK_006 -q`) and the human
-   override (WHK_008).
-6. Show a security test: prompt-injection (`tests/security`).
-7. Close with the feature board: `python harness/hooks/dispatch.py status`.
+1. Show the architecture and the gate rule: "the LLM never decides the gate" (`common/gate.py`, 60 lines).
+2. Start the stack (`bash scripts/run_local.sh` or `docker compose up -d --build` on the VM), open `http://<host>:8000/`, enter the API key.
+3. **Upload `seeded_repo.zip`** (zip of `evaluation/seeded_repo`) in the UI. Watch `queued -> running -> completed` (about 4 minutes; talk through the
+   pipeline meanwhile). Open the run: findings sorted by severity, click one for evidence, explanation, fix and cited sources; open the HTML report;
+   point out the masked secret. Mark one finding as a false positive and mention that the next scan hides it.
+4. **Paste a GitHub link** to show the same flow for a real repository.
+5. **PR gating without GitHub:** `python scripts/pr_demo.py` runs the real webhook -> gate path for three PRs (SQL injection BLOCKED, clean change
+   APPROVED, lint-only APPROVED WITH WARNINGS) against a local GitHub stand-in, then a reviewer override flips the blocked check to success.
+   With a real GitHub App (see `docs/github-app-setup.md`) the same thing happens on an actual pull request, and branch protection turns the check into a merge gate.
+6. Show a security test: prompt-injection (`tests/security`), then the feature board: `python harness/hooks/dispatch.py status`.
 
 ## 8. Honest limits to state
 
-- Live GitHub App PR gating and the full Azure deployment (Container Apps, AI Search, Key Vault, ACR) were not run; they
-  are implemented as scripts and tested statically or with fakes.
+- A real GitHub App was not exercised: the PR path was run end to end against a local stand-in for the GitHub API (`scripts/pr_demo.py`) and
+  with fakes in tests; setup steps are in `docs/github-app-setup.md`. The full Azure deployment (Container Apps, AI Search, Key Vault, ACR) was not
+  run either. The self-hosted VM mode (`docs/deploy-vm.md`) uses local backends instead; its Docker images were reviewed but not built on the dev machine.
+- The web UI is a plain static page tested in a simulated browser (jsdom), not in every real browser.
 - Role assignments were missing for the developer account, so a documented key fallback was used locally.
 - Precision still depends on prompt tuning; recall of planted vulnerabilities is complete, code-smell recall is not.
 - Judgement defects in report validation cannot be repaired by a retry (the report agent ignores `retry_defects`).

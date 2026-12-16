@@ -15,7 +15,9 @@ from services.orchestrator.service import build_service
 def build_app():
     cfg = load_config("orchestrator")
     init_telemetry("orchestrator")
-    return create_orchestrator_app(cfg, build_service(cfg))
+    svc = build_service(cfg)
+    svc.recover_interrupted()
+    return create_orchestrator_app(cfg, svc)
 
 
 if __name__ == "__main__":

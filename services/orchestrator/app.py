@@ -5,22 +5,38 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+from pathlib import Path
 from typing import Literal
 
-from fastapi import Depends, Header, Request
+from fastapi import Depends, Header, Query, Request
+from fastapi.responses import FileResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
 from common.config import Settings
 from common.http import ApiError, create_app
 from common.memory import DECISIONS
 from services.orchestrator.service import OrchestratorService
+from services.orchestrator.uploads import extract_zip, seed_demo
 
 PR_ACTIONS = {"opened", "synchronize", "reopened"}
+STATIC = Path(__file__).parent / "static"
+DEMO_REPO = (
+    Path(__file__).resolve().parents[2] / "evaluation" / "seeded_repo"
+)  # bundled in the image (see the Dockerfile)
+UI_ASSETS = {"app.js": "text/javascript", "style.css": "text/css"}
+UI_CSP = (
+    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; "
+    "frame-src blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+)
+REPORT_TYPES = {"html": "text/html", "pdf": "application/pdf", "json": "application/json"}
+# a generated report holds untrusted repository text: never let it run script or load anything when it is opened
+REPORT_CSP = "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:"
 
 
 class ScanBody(BaseModel):
     repo_url: str = Field(min_length=1)
     ref: str = "main"
+    name: str | None = None  # label for an upload:// repository (D19)
 
 
 class OverrideBody(BaseModel):
@@ -63,7 +79,48 @@ def create_orchestrator_app(cfg: Settings, svc: OrchestratorService):
 
     @app.post("/scans", status_code=202, dependencies=[Depends(developer)])
     def post_scan(body: ScanBody):
-        return {"scan_id": svc.start_scan(body.repo_url, body.ref), "status": "queued"}
+        return {"scan_id": svc.start_scan(body.repo_url, body.ref, body.name), "status": "queued"}
+
+    @app.post("/scans/demo", status_code=202, dependencies=[Depends(developer)])
+    def post_demo_scan():
+        """Scan the bundled seeded repository (27 planted defects): the UI's one-click demo (D19)."""
+        up = seed_demo(DEMO_REPO, cfg.uploads_dir)
+        return {"scan_id": svc.start_scan(up["repo_url"], "upload", up["name"]), "status": "queued"}
+
+    @app.get("/scans", dependencies=[Depends(developer)])
+    def list_scans(mode: Literal["full", "pr"] | None = None, limit: int = Query(default=50, ge=1, le=200)):
+        return {"items": svc.list_runs(mode, limit)}
+
+    @app.post("/uploads", status_code=201, dependencies=[Depends(developer)])
+    async def post_upload(request: Request, x_filename: str | None = Header(default=None)):
+        """Body = the raw bytes of a .zip. Returns the upload:// repo_url to pass to POST /scans (D19)."""
+        limit = cfg.upload_max_mb * 1024 * 1024
+        if int(request.headers.get("content-length") or 0) > limit:
+            raise ApiError(413, "VALIDATION_ERROR", f"upload exceeds {cfg.upload_max_mb} MB")
+        return extract_zip(await request.body(), cfg.uploads_dir, cfg.upload_max_mb, x_filename)
+
+    @app.get("/scans/{scan_id}/report/{fmt}", dependencies=[Depends(developer)])
+    def get_report(scan_id: str, fmt: str):
+        if fmt not in REPORT_TYPES:
+            raise ApiError(404, "NOT_FOUND", "format must be html, pdf or json")
+        target = svc.report_file(scan_id, fmt)
+        if target is None:
+            raise ApiError(404, "NOT_FOUND", "report not published for this scan")
+        if isinstance(target, str):
+            return RedirectResponse(target)
+        if not target.is_file():
+            raise ApiError(404, "NOT_FOUND", "report file missing")
+        return FileResponse(target, media_type=REPORT_TYPES[fmt], headers={"Content-Security-Policy": REPORT_CSP})
+
+    @app.get("/", include_in_schema=False)
+    def ui_index():
+        return FileResponse(STATIC / "index.html", headers={"Content-Security-Policy": UI_CSP})
+
+    @app.get("/ui/{asset}", include_in_schema=False)
+    def ui_asset(asset: str):
+        if asset not in UI_ASSETS:
+            raise ApiError(404, "NOT_FOUND", "no such asset")
+        return FileResponse(STATIC / asset, media_type=UI_ASSETS[asset], headers={"Content-Security-Policy": UI_CSP})
 
     @app.get("/scans/{scan_id}", dependencies=[Depends(developer)])
     def get_scan(scan_id: str):

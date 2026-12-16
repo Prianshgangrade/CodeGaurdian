@@ -1,6 +1,9 @@
 # CodeGuardian AI - local container stack (context/01 section 1). Build context = repo root.
-#   docker compose up --build                      # orchestrator + 3 MCP servers, agents run in-process (AGENT_MODE=inprocess)
+#   docker compose up -d --build                   # UI + orchestrator + repo-mcp + analysis-mcp, agents in-process, local backends
+#   docker compose --profile github up -d --build  # + github-mcp (needed for real PR gating: GitHub App keys in .env)
+#   docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build   # + Caddy on 80/443 for DOMAIN (set DOMAIN in .env; close 8000 in the firewall)
 #   AGENT_MODE=a2a docker compose --profile a2a up --build   # + the five A2A agent services
+# Self-hosted VM guide: docs/deploy-vm.md (copy .env.vm.example to .env).
 # Config comes from .env (copy of .env.example); the *_URL settings below override the localhost defaults in it so
 # containers reach each other by service name. Only the orchestrator publishes a host port.
 # Azure auth in containers: DefaultAzureCredential cannot see your `az login` - see README "Containers" for the options.
@@ -15,6 +18,7 @@ x-common-env: &common-env
   REPORT_VALIDATOR_A2A_URL: http://report-validator-agent:8004
   PRGATE_A2A_URL: http://pr-gate-agent:8005
   AGENT_MODE: ${AGENT_MODE:-inprocess}
+  UPLOADS_DIR: /uploads
 
 services:
   orchestrator:
@@ -26,11 +30,11 @@ services:
       PORT: "8000"
       WORK_DIR: /state
     ports: ["8000:8000"]            # the only published host port
-    volumes: ["state:/state"]       # run records, checkpoints and local reports (STORE/REPORT_BACKEND=local)
-    depends_on:
+    volumes: ["state:/state", "uploads:/uploads"]   # state = run records, checkpoints, RAG index, reports (local backends); uploads = unpacked zips
+    restart: unless-stopped
+    depends_on:                      # github-mcp is optional (profile "github"): without it PR events fail closed
       repo-mcp: { condition: service_healthy }
       analysis-mcp: { condition: service_healthy }
-      github-mcp: { condition: service_healthy }
 
   scanner-agent:
     build: { context: ., dockerfile: services/scanner_agent/Dockerfile }
@@ -106,7 +110,8 @@ services:
       PORT: "8101"
       WORK_DIR: /work
     expose: ["8101"]
-    volumes: ["work:/work"]         # writes clones to /work/<scan_id>
+    restart: unless-stopped
+    volumes: ["work:/work", "uploads:/uploads:ro"]   # writes clones to /work/<scan_id>; reads upload://<id> from /uploads
 
   analysis-mcp:
     build: { context: ., dockerfile: mcp_servers/analysis_mcp/Dockerfile }
@@ -117,11 +122,14 @@ services:
       PORT: "8102"
       WORK_DIR: /work
     expose: ["8102"]
+    restart: unless-stopped
     volumes: ["work:/work:ro"]      # reads what repo-mcp cloned
 
   github-mcp:
     build: { context: ., dockerfile: mcp_servers/github_mcp/Dockerfile }
     image: cg-github-mcp
+    profiles: ["github"]
+    restart: unless-stopped
     env_file: [{ path: .env, required: false }]
     environment:
       <<: *common-env
@@ -131,3 +139,4 @@ services:
 volumes:
   work: {}
   state: {}
+  uploads: {}

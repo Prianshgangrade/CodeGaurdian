@@ -33,6 +33,15 @@ REQUIRED: dict[str, list[str]] = {
 }
 
 
+# Keys that are not needed when the matching backend switch is EXPLICITLY set to `local` (D14, D19): a self-hosted VM
+# with no Cosmos / AI Search / Blob account. Unset switches keep the strict Azure requirements.
+LOCAL_OPTIONAL = {
+    "STORE_BACKEND": ("COSMOS_ENDPOINT",),
+    "RAG_BACKEND": ("SEARCH_ENDPOINT",),
+    "REPORT_BACKEND": ("BLOB_ACCOUNT_URL",),
+}
+
+
 class ConfigError(Exception):
     pass
 
@@ -59,6 +68,9 @@ class Settings(BaseModel):
     github_installation_id: str | None = None
     github_private_key: str | None = None
     github_read_token: str | None = None
+    github_api_url: str = (
+        "https://api.github.com"  # GitHub Enterprise, or the offline PR demo's mock (scripts/pr_demo.py)
+    )
     internal_api_key: str | None = None
     api_key: str | None = None
     reviewer_key: str | None = None
@@ -78,6 +90,13 @@ class Settings(BaseModel):
     work_dir: str = "./.work"
     allowed_git_hosts: str = "github.com"
     allow_local_clone: bool = False
+    uploads_dir: str = (
+        "./.work/uploads"  # shared by the orchestrator (writes) and repo-mcp (reads) for upload://<id> repos (D19)
+    )
+    upload_max_mb: int = 50
+    public_url: str = (
+        ""  # externally reachable base URL (https://host); PR comments then link to the UI instead of a file:// path
+    )
     # limits and budgets
     max_files: int = 200
     max_tokens_per_file: int = 6000
@@ -123,7 +142,8 @@ def load_config(service: str, env: dict[str, str] | None = None, dotenv_path: st
         merged.update(parse_dotenv(Path(dotenv_path)))
     merged.update(os.environ if env is None else env)
     present = {k: v for k, v in merged.items() if v != ""}  # blank means unset
-    missing = [k for k in REQUIRED[svc] if k not in present]
+    optional = {k for sw, keys in LOCAL_OPTIONAL.items() if present.get(sw, "").lower() == "local" for k in keys}
+    missing = [k for k in REQUIRED[svc] if k not in present and k not in optional]
     if missing:
         raise ConfigError(f"missing required config for {service}: {', '.join(missing)}")
     fields = {name: present[name.upper()] for name in Settings.model_fields if name.upper() in present}

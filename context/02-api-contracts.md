@@ -24,7 +24,7 @@ Every route, MCP tool, A2A skill and JSON shape. `Finding` is defined in `03` §
 ## 2. Orchestrator REST (`:8000`, external)
 
 ### POST /scans — developer
-Body `{"repo_url":"https://github.com/o/r","ref":"main"}` (`ref` default `main`). Starts a **full** scan in the background.
+Body `{"repo_url":"https://github.com/o/r","ref":"main"}` (`ref` default `main`; optional `name` labels an `upload://` repository). `repo_url` may also be `upload://<uuid>` returned by `POST /uploads` (D19). Starts a **full** scan in the background.
 `202 {"scan_id":"…","status":"queued"}`.
 
 ### GET /scans/{scan_id} — developer
@@ -38,6 +38,21 @@ Body `{"repo_url":"https://github.com/o/r","ref":"main"}` (`ref` default `main`)
  "errors":["…"],"created_at":"…","updated_at":"…"}
 ```
 `report_links` is `null` until published. Links are read-only user-delegation SAS URLs (7 days). `decision` is `null` in full mode.
+
+### POST /uploads — developer (D19)
+Raw request body = a `.zip` file (`Content-Type: application/zip`, optional `X-Filename`). Limits: `UPLOAD_MAX_MB`, 5000 files, bounded unpacked size. Rejects (`422 VALIDATION_ERROR`, or `413` when too large) an invalid zip, an empty archive, symlinks and any path that is absolute or contains `..`; `.git`, `__pycache__`, `node_modules` and virtualenv folders are skipped. `201 {"upload_id":"uuid","repo_url":"upload://<uuid>","name":"<label>","file_count":int,"size_bytes":int}`.
+
+### POST /scans/demo — developer (D19)
+No body. Copies the bundled seeded repository (`evaluation/seeded_repo`, 27 planted defects) into `UPLOADS_DIR` and starts a full scan of it as `upload/seeded_repo`. `202 {"scan_id":"…","status":"queued"}`; `404 NOT_FOUND` if the folder is not bundled.
+
+### GET /scans?mode=full|pr&limit=50 — developer (D19)
+`200 {"items":[<GET /scans/{id} shape> + "pr_number":int|null,"duration_ms":int|null]}`, newest first (`limit` 1 to 200).
+
+### GET /scans/{scan_id}/report/{html|pdf|json} — developer (D19)
+The published report file. Local backend: the file with `Content-Security-Policy: sandbox; default-src 'none'; ...`; blob backend: `307` redirect to the SAS link. `404 NOT_FOUND` for an unknown scan, format or unpublished report.
+
+### GET / and GET /ui/{app.js|style.css} — no key (D19)
+The static web UI (no secrets inside; API calls from it carry the user's `X-API-Key`).
 
 ### POST /scans/{scan_id}/override — reviewer (`X-API-Key` = `REVIEWER_KEY`, `X-User` required)
 Body `{"decision":"approve","reason":"non-empty text"}`. Only when `status=awaiting_review`, else `409 CONFLICT`. Empty reason → `422`. Resumes the graph; `200` with the `GET /scans/{id}` shape. Stores `{user, reason, timestamp}` in Cosmos `runs`.
@@ -59,7 +74,7 @@ Tool errors: raise a tool error whose message is `CODE: detail` with CODE ∈ `P
 ### 3.1 repo-mcp
 | Tool | Args | Returns |
 |---|---|---|
-| `clone_repo` | `repo_url:str, ref:str, scan_id:str` | `{"scan_id","commit":"sha","ref","file_count":int}` — shallow clone into `/work/<scan_id>`; https + `ALLOWED_GIT_HOSTS` only (`file://` only if `ALLOW_LOCAL_CLONE`); read-only token; `.git` removed after recording the commit |
+| `clone_repo` | `repo_url:str, ref:str, scan_id:str` | `{"scan_id","commit":"sha","ref","file_count":int}` — shallow clone into `/work/<scan_id>`; https + `ALLOWED_GIT_HOSTS` only (`file://` only if `ALLOW_LOCAL_CLONE`); `upload://<uuid>` (D19) copies `UPLOADS_DIR/<uuid>` instead (no git, commit `upload-<12 hex>`, ref `upload`, unknown id → `NOT_FOUND`); read-only token; `.git` removed after recording the commit |
 | `list_files` | `scan_id, pattern="**/*.py", limit=2000` | `{"files":[{"path","size"}],"skipped":[{"path","reason"}],"truncated":bool}` — skips deny-list (`DENIED_FILE`), files > `MAX_FILE_BYTES` (`TOO_LARGE`), binary |
 | `read_file` | `scan_id, path, start=1, end=200` | `{"path","start_line","end_line","total_lines","lines":[{"n":12,"text":"…"}]}` — max 400 lines per call; `start`/`end` clamped to file |
 | `search_code` | `scan_id, query, regex=false, glob="**/*.py", max_results=50` | `{"matches":[{"path","line","text"}],"truncated":bool}` |

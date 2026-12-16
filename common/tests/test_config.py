@@ -46,3 +46,17 @@ def test_COM_003_no_defaults_for_any_secret():
 def test_COM_003_unknown_service_rejected():
     with pytest.raises(ConfigError, match="unknown service"):
         load_config("nope", env={}, dotenv_path=None)
+
+
+def test_COM_003_local_backend_switches_drop_the_azure_only_requirements():
+    base = {k: v for k, v in FULL.items() if k != "COSMOS_ENDPOINT"}
+    with pytest.raises(ConfigError, match="COSMOS_ENDPOINT"):  # unset switch: strict Azure mode
+        load_config("orchestrator", env=base, dotenv_path=None)
+    with pytest.raises(ConfigError, match="COSMOS_ENDPOINT"):
+        load_config("orchestrator", env={**base, "STORE_BACKEND": "cosmos"}, dotenv_path=None)
+    cfg = load_config("orchestrator", env={**base, "STORE_BACKEND": "local"}, dotenv_path=None)
+    assert cfg.store_backend == "local" and cfg.cosmos_endpoint is None
+    with pytest.raises(ConfigError, match="INTERNAL_API_KEY"):  # only the matching key is relaxed
+        load_config("orchestrator", env={"STORE_BACKEND": "local"}, dotenv_path=None)
+    v = load_config("validator", env={"AOAI_ENDPOINT": "e", "AOAI_API_VERSION": "v", "INTERNAL_API_KEY": "k" * 12, "STORE_BACKEND": "local", "RAG_BACKEND": "local"}, dotenv_path=None)  # fmt: skip
+    assert v.rag_backend == "local"

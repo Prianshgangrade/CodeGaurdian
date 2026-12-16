@@ -1,0 +1,15 @@
+# Optional HTTPS front for the VM. Use together with the main file:
+#   docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build
+# Set DOMAIN (a DNS name pointing at this VM) in .env; Caddy obtains a Let's Encrypt certificate itself. Ports 80 and 443 must be
+# reachable from the internet; close port 8000 in the cloud firewall so everything goes through https.
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    environment: { DOMAIN: "${DOMAIN:?set DOMAIN in .env}" }
+    ports: ["80:80", "443:443"]
+    volumes: ["./infra/Caddyfile:/etc/caddy/Caddyfile:ro", "caddy_data:/data"]
+    depends_on: [orchestrator]
+
+volumes:
+  caddy_data: {}

@@ -370,6 +370,11 @@ def build_graph(deps: GraphDeps, checkpointer: Any = None):
         links = agents.call("report", "build_report", inp)["links"]
         if s["mode"] == "pr":
             pr = s["pr"]
+            pr_links = links
+            if cfg.public_url and str((links or {}).get("html", "")).startswith(
+                "file:"
+            ):  # local backend: link to the UI
+                pr_links = {**links, "html": f"{cfg.public_url.rstrip('/')}/#scan={s['scan_id']}"}
             blocking = set((s.get("decision") or {}).get("blocking_finding_ids", []))
             warn = set((s.get("decision") or {}).get("warning_finding_ids", []))
             agents.call(
@@ -382,7 +387,7 @@ def build_graph(deps: GraphDeps, checkpointer: Any = None):
                     "head_sha": pr["head_sha"],
                     "check_run_id": pr.get("check_run_id"),
                     "decision": s["decision"],
-                    "report_links": links,
+                    "report_links": pr_links,
                     "findings": [f for f in s.get("validated_findings", []) if f["id"] in blocking | warn],
                 },
             )

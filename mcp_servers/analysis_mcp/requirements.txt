@@ -20,3 +20,5 @@ semgrep==1.189.0
 bandit==1.9.4
 pip-audit==2.10.1
 ruff==0.17.7
+opentelemetry-api==1.45.3
+opentelemetry-sdk==1.45.3

@@ -150,7 +150,38 @@ def _git(args: list[str], token: str | None = None, cwd: Path | None = None) -> 
     return r.stdout.strip()
 
 
+UPLOAD_RE = re.compile(r"^upload://([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$")
+
+
+def _copy_upload(cfg: Settings, repo_url: str, scan_id: str) -> dict:
+    """upload://<uuid>: copy a folder the orchestrator extracted under UPLOADS_DIR (D19). No git, no other source path."""
+    m = UPLOAD_RE.match(repo_url.strip())
+    src = (Path(cfg.uploads_dir).resolve() / m.group(1)) if m else None
+    if not m or not src.is_dir():
+        raise ToolError("NOT_FOUND", "unknown upload id")
+    root = scan_root(cfg, scan_id)
+    if root.exists():
+        _rmtree(root)
+    root.mkdir(parents=True)
+    count = 0
+    for rel, p in _iter_files(src, "**/*"):
+        if is_denied(rel) or p.is_symlink():
+            continue
+        dst = root / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(p, dst)
+        count += 1
+    commit = "upload-" + m.group(1)[:12]
+    (root / META_FILE).write_text(
+        json.dumps({"repo_url": repo_url.strip(), "ref": "upload", "commit": commit, "cloned_at": now_iso()}),
+        encoding="utf-8",
+    )
+    return {"scan_id": scan_id, "commit": commit, "ref": "upload", "file_count": count}
+
+
 def clone_repo(cfg: Settings, repo_url: str, ref: str, scan_id: str) -> dict:
+    if repo_url.strip().startswith("upload://"):
+        return _copy_upload(cfg, repo_url, scan_id)
     root = scan_root(cfg, scan_id)
     url, safe_url = _clone_url(cfg, repo_url)
     token = cfg.github_read_token if url != safe_url else None

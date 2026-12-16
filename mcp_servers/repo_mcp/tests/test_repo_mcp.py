@@ -206,3 +206,21 @@ def test_REP_008_mcp_round_trip_list_files_and_read_file(cfg, git_repo):
         assert e.value.code == "PATH_OUTSIDE_WORKSPACE"
         with pytest.raises(McpToolError):
             HttpToolClient(urls, "wrong-key-xx").call("list_files", scan_id="scan-http")
+
+
+# ---------------------------------------------------------------- REP-002 (upload:// scheme, D19)
+def test_REP_002_upload_scheme_copies_only_from_uploads_dir_and_skips_denied_files(cfg, tmp_path):
+    uid = "0f8fad5b-d9cb-469f-a165-70867728950e"
+    cfg = cfg.model_copy(update={"uploads_dir": str(tmp_path / "uploads"), "allow_local_clone": False})
+    src = tmp_path / "uploads" / uid
+    (src / "app").mkdir(parents=True)
+    (src / "app" / "a.py").write_text("x = 1\n", encoding="utf-8")
+    (src / ".env").write_text("SECRET=1\n", encoding="utf-8")
+    (src / "server.pem").write_text("key", encoding="utf-8")
+    out = tools.clone_repo(cfg, f"upload://{uid}", "upload", "scan-up")
+    root = tools.scan_root(cfg, "scan-up")
+    assert out == {"scan_id": "scan-up", "commit": "upload-0f8fad5b-d9c", "ref": "upload", "file_count": 1}
+    assert (root / "app" / "a.py").is_file() and not (root / ".env").exists() and not (root / "server.pem").exists()
+    assert _code(tools.clone_repo, cfg, "upload://11111111-1111-4111-8111-111111111111", "upload", "s2") == "NOT_FOUND"
+    for bad in ("upload://../../etc", "upload://" + "a" * 36, "upload:///etc/passwd"):
+        assert _code(tools.clone_repo, cfg, bad, "upload", "s3") == "NOT_FOUND"

@@ -49,6 +49,12 @@ class RunRecorder:
         docs = [d for d in self.store.query("runs", None, id=scan_id) if d.get("type") == "run"]
         return docs[0] if docs else None
 
+    def list(self, mode: str | None = None, limit: int = 50) -> list[dict]:
+        """Newest-first run records (run docs only: no checkpoints, no webhook delivery markers)."""
+        flt = {"type": "run", **({"mode": mode} if mode else {})}
+        docs = self.store.query("runs", None, **flt)
+        return sorted(docs, key=lambda d: d.get("created_at", ""), reverse=True)[:limit]
+
     def update(self, scan_id: str, **fields) -> dict:
         doc = self.find(scan_id)
         if doc is None:

@@ -4,7 +4,7 @@ Read this first in every session; update it last. Source of truth for *what is d
 (machine-checked). This file carries the human-readable handoff: what is active, what is stuck, what is next.
 
 <!-- AUTO:BEGIN (maintained by `python harness/hooks/dispatch.py sync-progress`; do not edit by hand) -->
-**Passing features: 141 / 167**  (synced 2026-12-14 13:49Z)
+**Passing features: 141 / 167**  (synced 2026-12-15 06:07Z)
 
 | Service | Passing | Total |
 |---|---|---|
@@ -54,6 +54,8 @@ Local-first build while Azure pieces are missing (D14). Resource names go in `.e
 - Local mode still requires COSMOS_ENDPOINT/API_KEY/REVIEWER_KEY/WEBHOOK_SECRET/INTERNAL_API_KEY in `.env` for `load_config("orchestrator")`.
 
 - Cosmos live: `CosmosDocStore`, `CosmosCheckpointSaver`, `infra/init_cosmos.py`, run records verified against `prianshcosmos` (MEM-001/007, ORC-011). MAF track done (agent-framework 1.27.0, orchestrations 1.4.2). Eval runners + `infra/foundry_setup.py` ready (azure-ai-projects 2.12; agents addressed by name, so `FOUNDRY_AGENT_ID=report-validator`); not run live. 131/167 pass.
+- **Self-hosted VM mode, web UI, uploads, offline PR demo (D19, 2026-12-15):** orchestrator serves a static UI (`services/orchestrator/static/`), `POST /uploads` (zip -> `upload://<uuid>`, safe extraction in `services/orchestrator/uploads.py`), `GET /scans` (list), `GET /scans/{id}/report/{fmt}`; repo-mcp copies `upload://` folders; `recover_interrupted()` fails stale runs at start-up; `PUBLIC_URL` makes PR comments link to the UI; `GITHUB_API_URL` setting; config requirements relax when a backend switch is explicitly `local`. Docker: compose has `uploads` volume, profiles `github` and `https` (Caddy), orchestrator image creates `/state` and `/uploads`; **found and fixed: no image's requirements.txt had opentelemetry** (containers would have crashed on import). Docs: `docs/deploy-vm.md`, `docs/github-app-setup.md`, `.env.vm.example`. Verified live on the native stack: zip upload -> scan -> report (238 s, 33 findings), `scripts/pr_demo.py` (3 PRs through the real webhook/github-mcp/repo-mcp/agents/gate against a local GitHub stand-in: BLOCK / APPROVE / APPROVE_WITH_WARNINGS all correct, signature + duplicate-delivery checks, reviewer override flips the check to success), UI exercised in jsdom (`tests/ui/ui_smoke.mjs`, incl. an XSS probe). NOT verified: `docker build` of any image (no working Docker engine here), a real GitHub App, HTTPS/Caddy.
+- **Proposed new feature ids for the human to add to `features.json` (I may not edit it):** UI-001 zip extraction rejects zip-slip/symlinks/bombs (`-k UI_002`); UI-002 `POST /uploads` + upload scan (`-k "UI_003 or UI_004"`); UI-003 run list + report download (`-k "UI_005 or UI_006"`); UI-004 static UI served with strict CSP and no inline script/innerHTML (`-k UI_007`); UI-005 restart recovery (`-k UI_008`); UI-006 PR comment links (`-k UI_009`), all in `services/orchestrator/tests/test_ui_uploads.py`; VM-001..003 static compose/image/env checks (`python -m pytest tests/e2e -q -k VM_00`); REP upload scheme test is `mcp_servers/repo_mcp/tests/test_repo_mcp.py::test_REP_002_upload_scheme_*`; config switch test `common/tests/test_config.py::test_COM_003_local_backend_*`.
 - Fakes only, not flipped: MEM-006, MEM-008 (description says live). Offline-only until chat works: EVL-004..006, SCN-009, VAL-007, FND-001/004.
 - WARNING: `pip install agent-framework` upgrades `mcp` to 2.x and breaks the pin; reinstall `mcp==1.30.0` after any install.
 

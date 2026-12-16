@@ -17,6 +17,7 @@ from common.telemetry import ScanTelemetry
 from common.timeutil import now_iso
 from services.orchestrator.graph import GraphDeps, build_graph, counts_of, total_usage
 from services.orchestrator.runs import RunRecorder
+from services.orchestrator.uploads import repo_name
 
 log = get_logger("orchestrator")
 
@@ -113,8 +114,11 @@ class OrchestratorService:
                     pass
 
     # ------------------------------------------------------------------ entry points
-    def start_scan(self, repo_url: str, ref: str = "main") -> str:
-        repo = "/".join(repo_url.rstrip("/").removesuffix(".git").split("/")[-2:])
+    def start_scan(self, repo_url: str, ref: str = "main", name: str | None = None) -> str:
+        if repo_url.startswith("upload://"):  # an uploaded zip (D19): memory is kept per upload name
+            repo = f"upload/{repo_name(name) if name else repo_url[-8:]}"
+        else:
+            repo = "/".join(repo_url.rstrip("/").removesuffix(".git").split("/")[-2:])
         scan_id = str(uuid.uuid4())
         self.runs.create(scan_id, repo, "full", ref)
         self._bind(scan_id, repo)
@@ -190,6 +194,35 @@ class OrchestratorService:
             "created_at": r["created_at"],
             "updated_at": r["updated_at"],
         }
+
+    def recover_interrupted(self) -> int:
+        """At start-up: a run still queued/running belongs to a process that no longer exists. Mark it failed (never leave it spinning)."""
+        n = 0
+        for r in self.runs.list(None, 1000):
+            if r["status"] in ("queued", "running"):
+                msg = "interrupted: the service restarted while this run was in progress"
+                self.runs.update(r["id"], status="failed", errors=[*r.get("errors", []), msg])
+                n += 1
+        return n
+
+    def list_runs(self, mode: str | None = None, limit: int = 50) -> list[dict]:
+        """Run summaries for the UI (newest first). Same fields as view(), plus pr_number and duration_ms."""
+        out = []
+        for r in self.runs.list(mode, limit):
+            v = self.view(r["id"]) or {}
+            out.append({**v, "pr_number": r.get("pr_number"), "duration_ms": r.get("duration_ms")})
+        return out
+
+    def report_file(self, scan_id: str, fmt: str) -> Path | str | None:
+        """Local report file path, or the http(s) link for a blob-backed report; None when not published yet."""
+        r = self.runs.find(scan_id)
+        links = (r or {}).get("report_links") or {}
+        link = links.get(fmt)
+        if not link:
+            return None
+        if link.startswith(("http://", "https://")):
+            return link
+        return Path(self.cfg.work_dir).resolve() / "reports" / scan_id / f"report.{fmt}"
 
     # ------------------------------------------------------------------ webhook dedupe
     def claim_delivery(self, delivery_id: str, repository: str) -> bool:

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CodeGuardian AI</title>
+<link rel="stylesheet" href="/ui/style.css">
+</head>
+<body>
+<header>
+  <div class="brand"><span class="shield">&#9889;</span> CodeGuardian <b>AI</b><small>agentic code review &amp; PR security gate</small></div>
+  <form id="auth" autocomplete="off">
+    <input id="apiKey" type="password" placeholder="API key" aria-label="API key" required>
+    <input id="reviewerKey" type="password" placeholder="Reviewer key (optional)" aria-label="Reviewer key">
+    <input id="userName" type="text" placeholder="Your name" aria-label="Your name" value="reviewer">
+    <button type="submit">Connect</button>
+    <span id="conn" class="pill off">not connected</span>
+  </form>
+</header>
+
+<nav>
+  <button class="tab active" data-tab="new">New scan</button>
+  <button class="tab" data-tab="runs">All runs</button>
+  <button class="tab" data-tab="prs">Pull requests</button>
+</nav>
+
+<main>
+  <section id="tab-new" class="panel">
+    <div class="cards">
+      <form id="urlForm" class="card">
+        <h2>Scan a GitHub repository</h2>
+        <p class="hint">Paste an https://github.com/owner/repo link. Public repositories work out of the box; private ones need the read-only token configured on the server.</p>
+        <label>Repository URL<input id="repoUrl" type="url" placeholder="https://github.com/owner/repo" required></label>
+        <label>Branch or ref<input id="repoRef" type="text" value="main"></label>
+        <button type="submit">Start scan</button>
+      </form>
+      <form id="zipForm" class="card">
+        <h2>Upload a repository (.zip)</h2>
+        <p class="hint">Zip of the project folder (for example the seeded repo). Max size is set by the server; nothing you upload is ever executed.</p>
+        <div id="drop" class="drop" tabindex="0">Drop a .zip here or click to choose<input id="zipFile" type="file" accept=".zip,application/zip" hidden></div>
+        <div id="zipName" class="hint"></div>
+        <div class="btnrow">
+          <button type="submit">Upload and scan</button>
+          <span class="or">or</span>
+          <button type="button" id="demoBtn" class="ghost" title="Scans the built-in demo project with 27 planted defects">Scan the seeded demo repo</button>
+        </div>
+        <p class="hint">The seeded repo is a small fake shop app with planted SQL injection, hard-coded keys, unsafe deserialisation, bugs and code smells, so you can see a full report in a few minutes.</p>
+      </form>
+      <div class="card">
+        <h2>Pull requests</h2>
+        <p class="hint">PR scans start by themselves when GitHub sends a <code>pull_request</code> webhook. See the <b>Pull requests</b> tab for decisions (BLOCK / APPROVE) and the reviewer override.</p>
+      </div>
+    </div>
+    <div id="newMsg" class="msg" role="status"></div>
+  </section>
+
+  <section id="tab-runs" class="panel hidden"><div id="runsTable"></div></section>
+  <section id="tab-prs" class="panel hidden"><div id="prsTable"></div></section>
+
+  <section id="detail" class="panel hidden">
+    <div class="row"><h2 id="dTitle"></h2><button id="dClose" class="ghost">Close</button></div>
+    <div id="dMeta" class="meta"></div>
+    <div id="dErrors" class="errors"></div>
+    <div id="dActions" class="actions"></div>
+    <div id="dOverride" class="override hidden">
+      <h3>Reviewer override</h3>
+      <p class="hint">This PR run is blocked. A reviewer can approve it with a written reason; the override is recorded with your name.</p>
+      <form id="overrideForm"><input id="overrideReason" type="text" placeholder="Reason (required)" required><button type="submit">Approve anyway</button></form>
+    </div>
+    <h3>Findings</h3>
+    <div id="dFindings"></div>
+    <div id="dReport" class="hidden"><h3>Report</h3><iframe id="reportFrame" sandbox title="report"></iframe></div>
+  </section>
+</main>
+<footer>Static tools find the evidence, the model explains it, and code decides the gate. Repository text shown here is untrusted data and is only ever displayed as plain text.</footer>
+<script src="/ui/app.js"></script>
+</body>
+</html>

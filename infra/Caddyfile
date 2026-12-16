@@ -1,0 +1,8 @@
+# Optional HTTPS reverse proxy (docker compose -f docker-compose.yml -f docker-compose.https.yml up -d). Caddy gets a Let's Encrypt certificate for $DOMAIN
+# automatically; ports 80 and 443 must be reachable from the internet and DOMAIN must point at this VM.
+{$DOMAIN} {
+	request_body {
+		max_size 60MB
+	}
+	reverse_proxy orchestrator:8000
+}

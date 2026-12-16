@@ -19,8 +19,14 @@ DEFAULT_PORT = 8103
 
 def make_tools(cfg: Settings, http: httpx.Client | None = None) -> GitHubTools:
     http = http or httpx.Client(timeout=30.0)
-    auth = GitHubAuth(cfg.github_app_id or "", cfg.github_private_key or "", cfg.github_installation_id or "", http)
-    return GitHubTools(auth, http)
+    auth = GitHubAuth(
+        cfg.github_app_id or "",
+        cfg.github_private_key or "",
+        cfg.github_installation_id or "",
+        http,
+        cfg.github_api_url,
+    )
+    return GitHubTools(auth, http, cfg.github_api_url)
 
 
 def handlers(t: GitHubTools) -> dict[str, Callable[..., dict]]:

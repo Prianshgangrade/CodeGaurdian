@@ -76,13 +76,25 @@ python harness/hooks/dispatch.py status                                         
 
 Tests that need live Azure are marked `azure`; full-system tests are marked `e2e` (both excluded unless selected).
 
+## Web UI and self-hosted VM (D19)
+
+The orchestrator serves a web UI at `http://localhost:8000/` (no build step, plain HTML and JS): paste a GitHub link or **upload a `.zip`**
+(for example `evaluation/seeded_repo`), watch scans run, open findings and the HTML / PDF / JSON reports, mark false positives, and see the
+**Pull requests** tab with each PR's gate decision and the reviewer override. PRs are scanned automatically when a GitHub App is configured.
+
+- Run it locally: `bash scripts/run_local.sh`, then open `http://localhost:8000/` and enter `API_KEY` from your `.env`.
+- Run it on a VM with Docker and **no Azure roles** (local SQLite / vector file / report files in volumes; only Azure OpenAI is called):
+  [docs/deploy-vm.md](docs/deploy-vm.md), config template [.env.vm.example](.env.vm.example).
+- Real PR gating: [docs/github-app-setup.md](docs/github-app-setup.md). Try the whole PR path with **no GitHub at all**: `python scripts/pr_demo.py`
+  (local stand-in for the GitHub API; three PRs and a reviewer override).
+
 ## Containers
 
-`docker compose up --build` starts the orchestrator (published on `localhost:8000`) and the three MCP servers; the agents run inside the
-orchestrator process. `AGENT_MODE=a2a docker compose --profile a2a up --build` also starts the five A2A agent services.
+`docker compose up -d --build` starts the orchestrator (UI + API on `localhost:8000`), repo-mcp and analysis-mcp; the agents run inside the
+orchestrator process. Profiles: `--profile github` adds github-mcp (PR gating), `-f docker-compose.yml -f docker-compose.https.yml` adds Caddy on 80/443, and
+`AGENT_MODE=a2a docker compose --profile a2a up --build` adds the five A2A agent services.
 Build context is the **repo root** for every image (`docker build -f services/scanner_agent/Dockerfile .`) because images need `common/` and `rag/`.
-Containers cannot see your `az login`: for Azure OpenAI either run the compose stack on a machine with a managed identity, or mount your CLI
-login read-only (`~/.azure:/home/app/.azure:ro`) as a local-only convenience. Do not put keys in `.env`.
+In containers Azure OpenAI is called with `AOAI_API_KEY` from `.env` (D18); on Azure Container Apps the managed identity is used instead.
 
 ## Deploy to Azure
 
@@ -127,6 +139,8 @@ Source of truth: [context/01-architecture.md](context/01-architecture.md) sectio
 | `FOUNDRY_PROJECT_ENDPOINT`, `FOUNDRY_AGENT_ID` | Foundry report-validator; empty = direct Azure OpenAI | empty |
 | `WORK_DIR` | `/work` root | `./.work` (`/work` in containers) |
 | `ALLOWED_GIT_HOSTS`, `ALLOW_LOCAL_CLONE` | clone allow-list; `file://` clones for tests/demos | `github.com`, `false` |
+| `UPLOADS_DIR`, `UPLOAD_MAX_MB` | unpacked zip uploads (shared with repo-mcp), max zip size (D19) | `./.work/uploads`, `50` |
+| `GITHUB_API_URL` | GitHub REST base URL (GitHub Enterprise, or the offline demo) | `https://api.github.com` |
 | `MAX_FILES`, `MAX_TOKENS_PER_FILE`, `MAX_TOOL_CALLS`, `MAX_TOKENS_PER_SCAN`, `MAX_FILE_BYTES` | scan limits | `200`, `6000`, `40`, `400000`, `204800` |
 | `SCAN_TIMEOUT_SECONDS`, `PR_TIMEOUT_SECONDS`, `A2A_TIMEOUT_SECONDS`, `A2A_RETRIES` | budgets | `600`, `300`, `120`, `1` |
 | `MAX_NEIGHBOURS` | PR neighbour files scanned | `5` |

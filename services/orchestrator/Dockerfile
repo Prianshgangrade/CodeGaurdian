@@ -8,7 +8,11 @@ RUN pip install -r /tmp/requirements.txt
 COPY common ./common
 COPY rag ./rag
 COPY services ./services
-RUN useradd --system --uid 10001 --create-home app && mkdir -p /work && chown -R app:app /work
+# the one-click demo scan (POST /scans/demo) copies this folder
+COPY evaluation/seeded_repo ./evaluation/seeded_repo
+# /state = run records, checkpoints, RAG index, reports; /uploads = unpacked zip uploads (shared read-only with repo-mcp).
+# Created and owned by `app` here so the named volumes mounted over them are writable by the non-root user.
+RUN useradd --system --uid 10001 --create-home app && mkdir -p /work /state /uploads && chown -R app:app /work /state /uploads
 USER app
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \

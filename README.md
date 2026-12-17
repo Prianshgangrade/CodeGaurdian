@@ -91,6 +91,9 @@ The orchestrator serves a web UI at `http://localhost:8000/` (no build step, pla
 - Monitoring dashboards (Prometheus + Grafana, optional): `docker compose -f docker-compose.yml -f docker-compose.monitoring.yml up -d --build`,
   see [docs/deploy-vm.md](docs/deploy-vm.md) section 7. Dashboards are in `infra/monitoring/grafana/dashboards/`.
 
+- Log analytics (Elasticsearch + Logstash + Kibana + Filebeat, optional): `docker compose -f docker-compose.yml -f docker-compose.elk.yml up -d --build`,
+  see [docs/deploy-vm.md](docs/deploy-vm.md) section 8. Needs a VM with 8 GB when it runs next to everything else.
+
 ## Containers
 
 `docker compose up -d --build` starts the orchestrator (UI + API on `localhost:8000`), repo-mcp and analysis-mcp; the agents run inside the

@@ -1,0 +1,26 @@
+# Filebeat for CodeGuardian (D21): reads the log files Docker keeps for every container and ships them to Logstash.
+# Our containers keep logging to stdout exactly as before, so `docker compose logs` keeps working.
+filebeat.inputs:
+  - type: container
+    paths: ["/var/lib/docker/containers/*/*.log"]
+    stream: all
+
+processors:
+  - add_docker_metadata:            # container name + compose labels (needs the read-only Docker socket mount)
+      host: "unix:///var/run/docker.sock"
+      labels.dedot: true            # com.docker.compose.service -> com_docker_compose_service (the names used below and in Logstash)
+  - drop_event:                     # never ship the logging stack's own output back into itself
+      when:
+        or:
+          - equals: { container.labels.com_docker_compose_service: filebeat }
+          - equals: { container.labels.com_docker_compose_service: logstash }
+          - equals: { container.labels.com_docker_compose_service: elasticsearch }
+          - equals: { container.labels.com_docker_compose_service: kibana }
+          - equals: { container.labels.com_docker_compose_service: es-setup }
+          - equals: { container.labels.com_docker_compose_service: kibana-setup }
+
+output.logstash:
+  hosts: ["logstash:5044"]
+
+logging.level: warning
+logging.metrics.enabled: false

@@ -81,6 +81,39 @@ Run a scan (the UI's demo button) and the Overview fills in within 15 to 30 seco
 To publish Grafana directly instead of tunnelling, put `GRAFANA_BIND=0.0.0.0` in `.env`, recreate, and add an Azure inbound rule for port 3000 limited to your own IP. Data lives in the `prometheus_data` and `grafana_data` volumes (retention 15 days, `PROMETHEUS_RETENTION` changes it). Edit dashboards by changing the JSON in `infra/monitoring/grafana/dashboards/` and `git pull`; they reload within 30 seconds.
 Stop only the monitoring: `docker compose -f docker-compose.yml -f docker-compose.monitoring.yml stop prometheus grafana cadvisor node-exporter`. Always pass both `-f` files for later commands, or compose will treat the monitoring containers as orphans.
 
+## 8. Logs: Elasticsearch + Logstash + Kibana + Filebeat (optional, decision D21)
+Prometheus and Grafana (section 7) show **numbers**. This stack shows the **log lines**: search every container's output in one place, follow one scan across all services by its `scan_id`, chart errors over time. Four containers plus two one-shot setup jobs:
+
+| Container | Job |
+|---|---|
+| `filebeat` | reads the log files Docker already keeps for every container and ships them (our services are unchanged and keep printing to stdout, so `docker compose logs` still works) |
+| `logstash` | parses our JSON lines, takes the time from `ts`, keeps `level`, `service`, `scan_id`, `request_id` searchable, masks token-shaped strings again |
+| `elasticsearch` | stores one index per day (`codeguardian-logs-YYYY.MM.dd`), deleted after 14 days |
+| `kibana` | the web UI and the dashboard **CodeGuardian - Logs** |
+| `es-setup`, `kibana-setup` | run once at start: retention policy, index template, a write-only user for Logstash; then import the Kibana dashboard |
+
+**Memory:** about 2.5 to 3 GB for this stack (heaps are capped). Together with the scan stack and monitoring use a VM with **8 GB**; check with `free -m` before and after.
+
+```bash
+cd ~/CodeGaurdian
+for k in ELASTIC_PASSWORD ELK_SERVICE_PASSWORD; do sed -i "/^$k=/d" .env; echo "$k=$(openssl rand -hex 16)" >> .env; done   # letters and digits only
+docker compose -f docker-compose.yml -f docker-compose.elk.yml up -d --build
+docker compose -f docker-compose.yml -f docker-compose.elk.yml ps -a
+```
+With monitoring as well: `-f docker-compose.yml -f docker-compose.monitoring.yml -f docker-compose.elk.yml`. To avoid typing the files every time, add one line to `.env` and use plain `docker compose ...` from then on: `COMPOSE_FILE=docker-compose.yml:docker-compose.monitoring.yml:docker-compose.elk.yml`.
+The first start pulls four images and takes a few minutes; `es-setup` and `kibana-setup` end as `Exited (0)`, which is correct. Check the config before the first start if you like (no Elasticsearch needed):
+```bash
+docker run --rm -e ELK_SERVICE_PASSWORD=x -v "$PWD/infra/elk/logstash/pipeline:/usr/share/logstash/pipeline:ro" docker.elastic.co/logstash/logstash:8.19.26 logstash -f /usr/share/logstash/pipeline/logstash.conf -t
+```
+It must end with `Configuration OK`.
+
+Kibana listens on the VM's loopback only. From your PC: `ssh -L 5601:localhost:5601 azureuser@<vm-ip>`, open `http://localhost:5601`, user `elastic`, password = `ELASTIC_PASSWORD` from `.env` (`grep ELASTIC_PASSWORD .env`). The dashboard **CodeGuardian - Logs** is the home page: errors, warnings, lines by service, lines over time by level, top errors, and tables of the latest errors and latest lines.
+- **Follow one scan:** Discover (left menu), open the saved search *CodeGuardian - Follow one scan*, replace `PASTE-SCAN-ID-HERE` in the query with the scan id from the UI. Every service's lines for that run appear in time order.
+- Fields you can filter on: `cg.level`, `cg.service`, `cg.scan_id`, `cg.request_id`, `cg.error_type`, `compose_service`, `container.name`.
+- Check that data is arriving: `docker compose -f docker-compose.yml -f docker-compose.elk.yml exec elasticsearch curl -s -u elastic:$(grep ^ELASTIC_PASSWORD= .env | cut -d= -f2) "localhost:9200/_cat/indices/codeguardian-logs-*?v"`.
+- Filebeat needs the Docker socket (read-only) to learn container names and runs as root to read `/var/lib/docker/containers`; nothing else in this stack does. To publish Kibana instead of tunnelling set `KIBANA_BIND=0.0.0.0` and limit port 5601 in the firewall.
+- Wipe the log data only: `docker compose -f docker-compose.yml -f docker-compose.elk.yml down` then `docker volume rm codegaurdian_elasticsearch_data codegaurdian_filebeat_data`.
+
 ## Security notes for this mode
 - Uploaded archives are validated and unpacked by plain Python (no zip-slip, no symlinks, size and file-count limits) and **never executed**; analysers read them as text only. Files such as `.env`, `*.pem`, `*.key` are never read or sent to the model.
 - Only the orchestrator publishes a port. repo-mcp, analysis-mcp and github-mcp are reachable only inside the compose network, and need the shared `INTERNAL_API_KEY`.

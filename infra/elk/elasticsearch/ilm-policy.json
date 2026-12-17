@@ -1,0 +1,7 @@
+{
+  "policy": {
+    "phases": {
+      "delete": { "min_age": "__RETENTION_DAYS__d", "actions": { "delete": {} } }
+    }
+  }
+}

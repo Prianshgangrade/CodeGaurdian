@@ -1,0 +1,104 @@
+# Optional log analytics stack (D21): Elasticsearch + Logstash + Kibana, with Filebeat shipping every container's logs.
+# Use together with the main file (and the monitoring file if you run it):
+#   docker compose -f docker-compose.yml -f docker-compose.elk.yml up -d --build
+#   docker compose -f docker-compose.yml -f docker-compose.monitoring.yml -f docker-compose.elk.yml up -d --build
+# Tip: put  COMPOSE_FILE=docker-compose.yml:docker-compose.monitoring.yml:docker-compose.elk.yml  in .env and a plain
+# `docker compose ...` then always includes every file.
+# Set ELASTIC_PASSWORD and ELK_SERVICE_PASSWORD in .env first (letters and digits only: openssl rand -hex 16).
+# Rule: only the orchestrator has external ingress, so Kibana (5601) listens on the VM's loopback only. Reach it with an SSH tunnel:
+#   ssh -L 5601:localhost:5601 <user>@<vm>     then open http://localhost:5601  (user elastic). KIBANA_BIND=0.0.0.0 publishes it.
+# Elasticsearch (9200), Logstash (5044) and Filebeat are reachable only inside the compose network. Memory: roughly 2.5 to 3 GB
+# for the whole stack (heaps are capped below); use a VM with 8 GB when everything runs together.
+# Filebeat reads /var/lib/docker/containers and, read-only, the Docker socket (container names); it runs as root for that.
+services:
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.19.26
+    restart: unless-stopped
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "true"
+      xpack.security.http.ssl.enabled: "false"      # plain http, internal network only
+      xpack.ml.enabled: "false"
+      ELASTIC_PASSWORD: "${ELASTIC_PASSWORD:?set ELASTIC_PASSWORD in .env}"
+      ES_JAVA_OPTS: -Xms512m -Xmx512m
+    expose: ["9200"]
+    volumes: ["elasticsearch_data:/usr/share/elasticsearch/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s -u elastic:$$ELASTIC_PASSWORD localhost:9200/_cluster/health | grep -qE '\"status\":\"(green|yellow)\"'"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  es-setup:                         # one-shot: retention policy, index template, Logstash's write-only user, kibana_system password
+    image: curlimages/curl:8.24.0
+    restart: "no"
+    entrypoint: ["sh", "/setup/es-setup.sh"]
+    environment:
+      ELASTIC_PASSWORD: "${ELASTIC_PASSWORD:?set ELASTIC_PASSWORD in .env}"
+      ELK_SERVICE_PASSWORD: "${ELK_SERVICE_PASSWORD:?set ELK_SERVICE_PASSWORD in .env}"
+      RETENTION_DAYS: "${ELK_RETENTION_DAYS:-14}"
+    volumes: ["./infra/elk/setup/es-setup.sh:/setup/es-setup.sh:ro", "./infra/elk/elasticsearch:/setup/elasticsearch:ro"]
+    depends_on:
+      elasticsearch: { condition: service_healthy }
+
+  logstash:
+    image: docker.elastic.co/logstash/logstash:8.19.26
+    restart: unless-stopped
+    environment:
+      LS_JAVA_OPTS: -Xms256m -Xmx256m
+      XPACK_MONITORING_ENABLED: "false"
+      ELK_SERVICE_PASSWORD: "${ELK_SERVICE_PASSWORD:?set ELK_SERVICE_PASSWORD in .env}"
+    expose: ["5044"]
+    volumes: ["./infra/elk/logstash/pipeline:/usr/share/logstash/pipeline:ro"]
+    depends_on:
+      es-setup: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf localhost:9600 >/dev/null"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.19.26
+    restart: unless-stopped
+    environment:
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+      ELASTICSEARCH_USERNAME: kibana_system
+      ELASTICSEARCH_PASSWORD: "${ELK_SERVICE_PASSWORD:?set ELK_SERVICE_PASSWORD in .env}"
+      TELEMETRY_OPTIN: "false"
+      NODE_OPTIONS: --max-old-space-size=512
+    ports: ["${KIBANA_BIND:-127.0.0.1}:5601:5601"]
+    depends_on:
+      es-setup: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s -I localhost:5601 | grep -q 'HTTP/1.1 302 Found'"]
+      interval: 15s
+      timeout: 5s
+      retries: 30
+
+  kibana-setup:                     # one-shot: imports the data view, saved searches, visualizations and the dashboard
+    image: curlimages/curl:8.24.0
+    restart: "no"
+    entrypoint: ["sh", "/setup/kibana-setup.sh"]
+    environment:
+      ELASTIC_PASSWORD: "${ELASTIC_PASSWORD:?set ELASTIC_PASSWORD in .env}"
+    volumes: ["./infra/elk/setup/kibana-setup.sh:/setup/kibana-setup.sh:ro", "./infra/elk/kibana:/setup/kibana:ro"]
+    depends_on:
+      kibana: { condition: service_healthy }
+
+  filebeat:
+    image: docker.elastic.co/beats/filebeat:8.19.26
+    restart: unless-stopped
+    user: root
+    command: ["filebeat", "-e", "--strict.perms=false"]    # the config file belongs to the VM user, not root
+    volumes:
+      - ./infra/elk/filebeat/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - filebeat_data:/usr/share/filebeat/data
+    depends_on:
+      logstash: { condition: service_started }
+
+volumes:
+  elasticsearch_data: {}
+  filebeat_data: {}

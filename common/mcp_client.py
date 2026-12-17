@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import uuid
 from collections.abc import Callable
 from typing import Any, Protocol
 
@@ -12,6 +13,7 @@ from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 
 from common.asyncutil import run_sync
+from common.logging import request_id_var, scan_id_var
 
 _CODE_RE = re.compile(r"^([A-Z_]+):\s*(.*)$", re.S)
 
@@ -73,9 +75,19 @@ class HttpToolClient:
         if scan_id:
             self.headers["X-Scan-Id"] = scan_id
 
-    async def _call(self, url: str, tool: str, args: dict) -> dict:
+    def _call_headers(self) -> dict[str, str]:
+        """Static headers + the correlation ids of the calling thread. Every call carries X-Request-Id (a new one when the
+        caller has none) and, when a scan is bound, X-Scan-Id, so the MCP server's log lines can be joined to the run."""
+        h = dict(self.headers)
+        h["X-Request-Id"] = request_id_var.get() or h.get("X-Request-Id") or uuid.uuid4().hex
+        scan_id = scan_id_var.get() or h.get("X-Scan-Id")
+        if scan_id:
+            h["X-Scan-Id"] = scan_id
+        return h
+
+    async def _call(self, url: str, tool: str, args: dict, headers: dict[str, str] | None = None) -> dict:
         # never raise inside the transport context: anyio would wrap it in an ExceptionGroup
-        async with httpx.AsyncClient(headers=self.headers, timeout=httpx.Timeout(120.0)) as http:
+        async with httpx.AsyncClient(headers=headers or self.headers, timeout=httpx.Timeout(120.0)) as http:
             async with streamable_http_client(url, http_client=http) as (r, w, _):
                 async with ClientSession(r, w) as session:
                     await session.initialize()
@@ -96,7 +108,7 @@ class HttpToolClient:
         if tool not in self.urls:
             raise McpToolError("BAD_ARGUMENT", f"no server configured for tool {tool}")
         try:
-            return run_sync(self._call(self.urls[tool], tool, args))
+            return run_sync(self._call(self.urls[tool], tool, args, self._call_headers()))  # ids read in THIS thread
         except McpToolError:
             raise
         except (httpx.HTTPError, OSError, ExceptionGroup) as e:

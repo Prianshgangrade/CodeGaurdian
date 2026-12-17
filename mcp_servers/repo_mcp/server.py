@@ -8,7 +8,7 @@ from collections.abc import Callable
 import uvicorn
 
 from common.config import Settings, load_config
-from common.mcp_server import build_asgi_app, make_mcp
+from common.mcp_server import build_asgi_app, logged_tool, make_mcp
 from common.telemetry import init_telemetry
 from mcp_servers.repo_mcp import tools
 
@@ -32,21 +32,25 @@ def build_app(cfg: Settings):
     mcp = make_mcp("repo-mcp")
 
     @mcp.tool()
+    @logged_tool("repo-mcp")
     def clone_repo(repo_url: str, ref: str, scan_id: str) -> dict:
         """Shallow-clone a repository into the sandboxed workspace /work/<scan_id>."""
         return tools.clone_repo(cfg, repo_url, ref, scan_id)
 
     @mcp.tool()
+    @logged_tool("repo-mcp")
     def list_files(scan_id: str, pattern: str = "**/*.py", limit: int = 2000) -> dict:
         """List files in a cloned repo matching a glob pattern; reports skipped files with reasons."""
         return tools.list_files(cfg, scan_id, pattern, limit)
 
     @mcp.tool()
+    @logged_tool("repo-mcp")
     def read_file(scan_id: str, path: str, start: int = 1, end: int = 200) -> dict:
         """Read a line range (max 400 lines) of a file, with line numbers."""
         return tools.read_file(cfg, scan_id, path, start, end)
 
     @mcp.tool()
+    @logged_tool("repo-mcp")
     def search_code(
         scan_id: str, query: str, regex: bool = False, glob: str = "**/*.py", max_results: int = 50
     ) -> dict:
@@ -54,6 +58,7 @@ def build_app(cfg: Settings):
         return tools.search_code(cfg, scan_id, query, regex, glob, max_results)
 
     @mcp.tool()
+    @logged_tool("repo-mcp")
     def get_file_hash(scan_id: str, path: str) -> dict:
         """SHA-256 and size of a file."""
         return tools.get_file_hash(cfg, scan_id, path)

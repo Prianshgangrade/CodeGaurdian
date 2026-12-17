@@ -1,5 +1,7 @@
 {
-  "index_patterns": ["codeguardian-logs-*"],
+  "index_patterns": [
+    "codeguardian-logs-*"
+  ],
   "priority": 200,
   "template": {
     "settings": {
@@ -11,22 +13,67 @@
     "mappings": {
       "dynamic": false,
       "properties": {
-        "@timestamp": { "type": "date" },
-        "message": { "type": "text" },
-        "stream": { "type": "keyword" },
-        "compose_service": { "type": "keyword" },
-        "container": { "properties": { "name": { "type": "keyword" } } },
+        "@timestamp": {
+          "type": "date"
+        },
+        "message": {
+          "type": "text"
+        },
+        "stream": {
+          "type": "keyword"
+        },
+        "compose_service": {
+          "type": "keyword"
+        },
+        "container": {
+          "properties": {
+            "name": {
+              "type": "keyword"
+            }
+          }
+        },
         "cg": {
           "dynamic": false,
           "properties": {
-            "level": { "type": "keyword" },
-            "service": { "type": "keyword" },
-            "scan_id": { "type": "keyword" },
-            "request_id": { "type": "keyword" },
-            "error_type": { "type": "keyword" },
-            "parsed": { "type": "keyword" },
-            "message": { "type": "text" },
-            "exc": { "type": "text" }
+            "level": {
+              "type": "keyword"
+            },
+            "service": {
+              "type": "keyword"
+            },
+            "scan_id": {
+              "type": "keyword"
+            },
+            "request_id": {
+              "type": "keyword"
+            },
+            "error_type": {
+              "type": "keyword"
+            },
+            "parsed": {
+              "type": "keyword"
+            },
+            "message": {
+              "type": "text"
+            },
+            "exc": {
+              "type": "text"
+            },
+            "log_id": {
+              "type": "keyword"
+            },
+            "tool": {
+              "type": "keyword"
+            },
+            "status": {
+              "type": "keyword"
+            },
+            "error_code": {
+              "type": "keyword"
+            },
+            "duration_ms": {
+              "type": "long"
+            }
           }
         }
       }

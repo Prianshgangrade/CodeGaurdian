@@ -6,6 +6,7 @@ import json
 import logging as _logging
 import re
 import sys
+import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -65,6 +66,7 @@ class JsonFormatter(_logging.Formatter):
 
     def format(self, record: _logging.LogRecord) -> str:
         doc: dict = {
+            "log_id": uuid.uuid4().hex,  # unique per line: the key a log store uses to store a re-delivered line only once
             "ts": datetime.fromtimestamp(record.created, UTC).strftime("%Y-%m-%dT%H:%M:%S.")
             + f"{int(record.msecs):03d}Z",
             "level": record.levelname,

@@ -133,7 +133,7 @@ def test_ELK_002_pipeline_output_matches_the_template_index_and_the_write_only_u
     role = json.loads((ELK / "elasticsearch" / "role-writer.json").read_text(encoding="utf-8"))
     assert role["indices"][0]["names"] == ["codeguardian-logs-*"]
     assert set(role["indices"][0]["privileges"]) <= {"create_index", "create", "index", "write"}  # write only
-    assert role["cluster"] == []
+    assert role["cluster"] == ["monitor"]  # Logstash's startup health check (GET /) needs it; read-only
 
 
 def test_ELK_002_every_cg_field_the_pipeline_writes_is_mapped_and_unknown_fields_cannot_reject_a_line():
@@ -245,3 +245,12 @@ def test_ELK_004_every_field_a_saved_object_uses_is_mapped_in_the_template():
     for o in OBJECTS:
         if o["type"] == "visualization":
             assert json.loads(o["attributes"]["visState"])["aggs"], o["id"]
+
+
+def test_ELK_004_visualizations_use_the_attribute_names_kibana_8_accepts():
+    """Kibana 8 rejects unknown attributes on import ('[attributes.uiState]: definition for this key is missing')."""
+    allowed = {"title", "description", "visState", "uiStateJSON", "version", "kibanaSavedObjectMeta"}
+    for o in OBJECTS:
+        if o["type"] == "visualization":
+            assert set(o["attributes"]) == allowed, (o["id"], set(o["attributes"]) ^ allowed)
+            assert json.loads(o["attributes"]["uiStateJSON"]) == {}

@@ -1,5 +1,5 @@
 {
-  "cluster": [],
+  "cluster": ["monitor"],
   "indices": [
     { "names": ["codeguardian-logs-*"], "privileges": ["create_index", "create", "index", "write"] }
   ]

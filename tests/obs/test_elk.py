@@ -219,14 +219,15 @@ def test_ELK_004_saved_objects_are_valid_unique_and_every_reference_resolves():
 
 
 def test_ELK_004_dashboard_panels_point_at_real_objects_and_it_is_the_home_page():
-    (dash,) = [o for o in OBJECTS if o["type"] == "dashboard"]
-    panels = json.loads(dash["attributes"]["panelsJSON"])
-    refs = {r["name"]: r for r in dash["references"]}
-    assert len(panels) >= 6
-    for p in panels:
-        ref = refs[p["panelRefName"]]
-        assert ref["type"] == p["type"] and p["gridData"]["x"] + p["gridData"]["w"] <= 48
-    assert dash["id"] == "codeguardian-logs"
+    boards = {o["id"]: o for o in OBJECTS if o["type"] == "dashboard"}
+    assert {"codeguardian-logs", "codeguardian-traceability"} <= set(boards)
+    for dash_id, dash in boards.items():
+        panels = json.loads(dash["attributes"]["panelsJSON"])
+        refs = {r["name"]: r for r in dash["references"]}
+        assert len(panels) >= 6, dash_id
+        for p in panels:
+            ref = refs[p["panelRefName"]]
+            assert ref["type"] == p["type"] and p["gridData"]["x"] + p["gridData"]["w"] <= 48
     assert "/app/dashboards#/view/codeguardian-logs" in (ELK / "setup" / "kibana-setup.sh").read_text(encoding="utf-8")
 
 

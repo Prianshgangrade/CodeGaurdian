@@ -185,5 +185,7 @@ def test_TRC_004_tool_call_search_and_panel_exist_in_kibana():
     (tools,) = [o for o in objs if o["id"] == "cg-search-tools"]
     assert "cg.tool" in tools["attributes"]["kibanaSavedObjectMeta"]["searchSourceJSON"]
     assert {"cg.tool", "cg.status", "cg.duration_ms", "cg.scan_id"} <= set(tools["attributes"]["columns"])
-    (dash,) = [o for o in objs if o["type"] == "dashboard"]
-    assert any(r["id"] == "cg-search-tools" for r in dash["references"])
+    boards = {o["id"]: o for o in objs if o["type"] == "dashboard"}
+    assert {"codeguardian-logs", "codeguardian-traceability"} <= set(boards)
+    for dash in boards.values():
+        assert any(r["id"] == "cg-search-tools" for r in dash["references"])

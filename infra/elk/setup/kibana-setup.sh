@@ -15,4 +15,4 @@ echo "$out" | grep -q '"success":true' || { echo "kibana import failed"; exit 1;
 
 curl -sS -f -u "$AUTH" -H 'kbn-xsrf: true' -H 'Content-Type: application/json' -X POST "$KB/api/kibana/settings" \
   -d '{"changes":{"defaultRoute":"/app/dashboards#/view/codeguardian-logs","timepicker:timeDefaults":"{\"from\":\"now-24h\",\"to\":\"now\"}"}}' >/dev/null
-echo "kibana is ready: dashboard CodeGuardian - Logs"
+echo "kibana is ready: dashboards CodeGuardian - Logs and CodeGuardian - Traceability"

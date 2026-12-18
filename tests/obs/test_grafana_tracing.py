@@ -294,9 +294,11 @@ def test_TRC_006_tempo_service_graph_exemplars_and_alertmanager_slack_are_wired(
     am_dir = MON / "alertmanager"
     entry = (am_dir / "entrypoint.sh").read_text(encoding="utf-8")
     assert "\r" not in entry and "SLACK_WEBHOOK_URL" in entry
-    slack_cfg = yaml.safe_load((am_dir / "alertmanager-slack.yml").read_text(encoding="utf-8"))
+    slack_text = (am_dir / "alertmanager-slack.yml").read_text(encoding="utf-8")
+    slack_cfg = yaml.safe_load(slack_text)
     assert slack_cfg["receivers"][0]["slack_configs"][0]["api_url_file"] == "/tmp/slack_webhook_url"
-    assert "hooks.slack.com" not in (am_dir / "alertmanager-slack.yml").read_text(encoding="utf-8")
+    assert "hooks.slack.com" not in slack_text
+    assert "| default" not in slack_text  # Alertmanager Go templates do not have Sprig's `default` function
     noop_cfg = yaml.safe_load((am_dir / "alertmanager-noop.yml").read_text(encoding="utf-8"))
     assert noop_cfg["route"]["receiver"] == "blackhole"
     assert "SLACK_WEBHOOK_URL=" in (ROOT / ".env.example").read_text(encoding="utf-8")

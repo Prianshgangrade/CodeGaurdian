@@ -13,7 +13,7 @@ receivers:
     slack_configs:
       - api_url_file: /tmp/slack_webhook_url
         send_resolved: true
-        title: '[{{ .Status | toUpper }}] {{ .CommonLabels.alertname }} ({{ .CommonLabels.severity | default "info" }})'
+        title: '[{{ .Status | toUpper }}] {{ .CommonLabels.alertname }} ({{ if .CommonLabels.severity }}{{ .CommonLabels.severity }}{{ else }}info{{ end }})'
         text: >-
           {{- range .Alerts }}
           *{{ .Annotations.summary }}*

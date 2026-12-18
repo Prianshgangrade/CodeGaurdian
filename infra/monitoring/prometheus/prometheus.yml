@@ -7,6 +7,10 @@ global:
 rule_files:
   - /etc/prometheus/alerts.yml
 
+alerting:
+  alertmanagers:
+    - static_configs: [{ targets: ["alertmanager:9093"] }]
+
 scrape_configs:
   - job_name: orchestrator          # codeguardian_* application metrics (common/metrics.py), internal port METRICS_PORT
     static_configs: [{ targets: ["orchestrator:9100"] }]

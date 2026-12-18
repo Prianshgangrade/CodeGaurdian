@@ -260,3 +260,43 @@ def test_TRC_005_grafana_tempo_elasticsearch_datasources_and_requirements_are_wi
 
     for req in [*ROOT.glob("services/*/requirements.txt"), *ROOT.glob("mcp_servers/*/requirements.txt")]:
         assert re.search(r"^opentelemetry-exporter-otlp-proto-http==", req.read_text(encoding="utf-8"), re.M), req
+
+
+def test_TRC_006_tempo_service_graph_exemplars_and_alertmanager_slack_are_wired():
+    tempo_cfg = yaml.safe_load((MON / "tempo/tempo.yml").read_text(encoding="utf-8"))
+    mg = tempo_cfg["metrics_generator"]
+    assert mg["storage"]["remote_write"][0]["url"] == "http://prometheus:9090/api/v1/write"
+    assert mg["storage"]["remote_write"][0]["send_exemplars"] is True
+    assert set(mg["processor"]) >= {"span_metrics", "service_graphs"}
+    assert tempo_cfg["overrides"]["defaults"]["metrics_generator"]["processors"] == ["span-metrics", "service-graphs"]
+
+    mon_compose = yaml.safe_load((ROOT / "docker-compose.monitoring.yml").read_text(encoding="utf-8"))
+    prom_cmd = mon_compose["services"]["prometheus"]["command"]
+    assert "--web.enable-remote-write-receiver" in prom_cmd
+    assert "--enable-feature=exemplar-storage" in prom_cmd
+
+    tempo_ds = yaml.safe_load((MON / "grafana/provisioning/datasources/tempo.yml").read_text(encoding="utf-8"))[
+        "datasources"
+    ][0]
+    assert tempo_ds["jsonData"]["serviceMap"]["datasourceUid"] == "prometheus"
+    assert tempo_ds["jsonData"]["nodeGraph"]["enabled"] is True
+
+    prom_ds = yaml.safe_load((MON / "grafana/provisioning/datasources/prometheus.yml").read_text(encoding="utf-8"))[
+        "datasources"
+    ][0]
+    assert {d["datasourceUid"] for d in prom_ds["jsonData"]["exemplarTraceIdDestinations"]} == {"tempo"}
+
+    board = json.loads((MON / "grafana/dashboards/codeguardian-traceability.json").read_text(encoding="utf-8"))
+    assert any(p["type"] == "nodeGraph" and p["targets"][0]["queryType"] == "serviceMap" for p in board["panels"])
+    assert "traces_spanmetrics_calls_total" in json.dumps(board)
+    assert "traces_spanmetrics_latency_bucket" in json.dumps(board)
+
+    am_dir = MON / "alertmanager"
+    entry = (am_dir / "entrypoint.sh").read_text(encoding="utf-8")
+    assert "\r" not in entry and "SLACK_WEBHOOK_URL" in entry
+    slack_cfg = yaml.safe_load((am_dir / "alertmanager-slack.yml").read_text(encoding="utf-8"))
+    assert slack_cfg["receivers"][0]["slack_configs"][0]["api_url_file"] == "/tmp/slack_webhook_url"
+    assert "hooks.slack.com" not in (am_dir / "alertmanager-slack.yml").read_text(encoding="utf-8")
+    noop_cfg = yaml.safe_load((am_dir / "alertmanager-noop.yml").read_text(encoding="utf-8"))
+    assert noop_cfg["route"]["receiver"] == "blackhole"
+    assert "SLACK_WEBHOOK_URL=" in (ROOT / ".env.example").read_text(encoding="utf-8")

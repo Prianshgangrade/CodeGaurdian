@@ -82,6 +82,9 @@
             },
             "span_id": {
               "type": "keyword"
+            },
+            "http_status": {
+              "type": "long"
             }
           }
         }

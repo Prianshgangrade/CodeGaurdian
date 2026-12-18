@@ -118,3 +118,24 @@ def test_ELK_007_our_own_services_are_app_not_infra_and_the_recent_search_shows_
     (recent,) = [o for o in OBJECTS if o["id"] == "cg-search-recent"]
     assert "cg.kind" in recent["attributes"]["columns"]
     assert "cg.kind:scan" in recent["attributes"]["description"]
+
+
+def test_ELK_008_http_status_extraction_and_kibana_latency_and_error_panels():
+    m = re.search(r'match => \{ "message" => \x27(.+?)\x27 \}', CONF)
+    assert m, "http_status grok rule missing"
+    rx = re.compile(py(m.group(1)))
+    hit = rx.search('INFO:     127.0.0.1:48526 - "GET /scans HTTP/1.1" 401 Unauthorized')
+    assert hit and hit.group("http_code") == "401"
+    assert TEMPLATE["template"]["mappings"]["properties"]["cg"]["properties"]["http_status"] == {"type": "long"}
+
+    by_id = {o["id"]: o for o in OBJECTS}
+    lat = json.loads(by_id["cg-vis-tools-latency"]["attributes"]["visState"])
+    agg_types = {a["type"] for a in lat["aggs"]}
+    assert {"count", "avg", "percentiles", "max", "terms"} <= agg_types
+    pct = next(a for a in lat["aggs"] if a["type"] == "percentiles")
+    assert pct["params"]["field"] == "cg.duration_ms" and pct["params"]["percents"] == [95]
+
+    err = by_id["cg-search-http-errors"]
+    assert "cg.http_status" in err["attributes"]["columns"]
+    refs = {r["id"] for r in by_id["codeguardian-traceability"]["references"]}
+    assert {"cg-vis-tools-latency", "cg-search-http-errors"} <= refs

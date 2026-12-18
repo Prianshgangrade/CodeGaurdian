@@ -15,9 +15,22 @@ services:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.path=/prometheus
       - --storage.tsdb.retention.time=${PROMETHEUS_RETENTION:-15d}
+      - --web.enable-remote-write-receiver
+      - --enable-feature=exemplar-storage
     ports: ["127.0.0.1:${PROMETHEUS_PORT:-9091}:9090"]
     volumes: ["./infra/monitoring/prometheus:/etc/prometheus:ro", "prometheus_data:/prometheus"]
-    depends_on: [orchestrator, cadvisor, node-exporter]
+    depends_on: [orchestrator, cadvisor, node-exporter, alertmanager]
+
+  alertmanager:                   # delivers firing alerts from alerts.yml to Slack when SLACK_WEBHOOK_URL is set
+    image: prom/alertmanager:v0.35.1
+    restart: unless-stopped
+    entrypoint: ["sh", "/etc/alertmanager/entrypoint.sh"]
+    environment:
+      SLACK_WEBHOOK_URL: "${SLACK_WEBHOOK_URL:-}"
+    expose: ["9093"]
+    volumes:
+      - ./infra/monitoring/alertmanager:/etc/alertmanager:ro
+      - alertmanager_data:/alertmanager
 
   tempo:                          # OTLP HTTP (:4318) trace collector and query API (:3200) for Grafana
     image: grafana/tempo:2.10.11
@@ -70,5 +83,6 @@ services:
 
 volumes:
   prometheus_data: {}
+  alertmanager_data: {}
   grafana_data: {}
   tempo_data: {}

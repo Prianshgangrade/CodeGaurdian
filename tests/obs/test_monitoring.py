@@ -141,7 +141,7 @@ def dashboards() -> dict[str, dict]:
 
 
 def test_MON_003_override_adds_exactly_prometheus_grafana_cadvisor_node_exporter_and_pins_images():
-    assert set(MSVC) == {"prometheus", "tempo", "grafana", "cadvisor", "node-exporter"}
+    assert set(MSVC) == {"prometheus", "alertmanager", "tempo", "grafana", "cadvisor", "node-exporter"}
     assert not set(MSVC) & set(MAIN_COMPOSE["services"])  # an override that adds, never replaces
     for name, svc in MSVC.items():
         tag = svc["image"].rsplit(":", 1)[1]
@@ -151,8 +151,14 @@ def test_MON_003_override_adds_exactly_prometheus_grafana_cadvisor_node_exporter
 def test_MON_003_nothing_new_is_public_by_default_grafana_and_prometheus_are_loopback_exporters_internal():
     assert MSVC["grafana"]["ports"] == ["${GRAFANA_BIND:-127.0.0.1}:${GRAFANA_PORT:-3001}:3000"]
     assert MSVC["prometheus"]["ports"] == ["127.0.0.1:${PROMETHEUS_PORT:-9091}:9090"]
-    assert "ports" not in MSVC["cadvisor"] and "ports" not in MSVC["node-exporter"] and "ports" not in MSVC["tempo"]
+    assert (
+        "ports" not in MSVC["cadvisor"]
+        and "ports" not in MSVC["node-exporter"]
+        and "ports" not in MSVC["tempo"]
+        and "ports" not in MSVC["alertmanager"]
+    )
     assert MSVC["tempo"]["expose"] == ["3200", "4317", "4318"]
+    assert MSVC["alertmanager"]["expose"] == ["9093"]
     assert "ports" in MAIN_COMPOSE["services"]["orchestrator"]
     assert MAIN_COMPOSE["services"]["orchestrator"]["ports"] == ["8000:8000"]  # 9100 is never published
 
@@ -174,15 +180,22 @@ def test_MON_003_every_prometheus_target_is_a_compose_service_and_files_are_moun
             assert host in services or host == "localhost", (job["job_name"], t)
     assert "orchestrator:9100" in prom["scrape_configs"][0]["static_configs"][0]["targets"]
     assert prom["rule_files"] == ["/etc/prometheus/alerts.yml"] and (MON / "prometheus" / "alerts.yml").is_file()
-    vols = " ".join(MSVC["grafana"]["volumes"] + MSVC["prometheus"]["volumes"] + MSVC["tempo"]["volumes"])
+    assert prom["alerting"]["alertmanagers"][0]["static_configs"][0]["targets"] == ["alertmanager:9093"]
+    vols = " ".join(
+        MSVC["grafana"]["volumes"]
+        + MSVC["prometheus"]["volumes"]
+        + MSVC["tempo"]["volumes"]
+        + MSVC["alertmanager"]["volumes"]
+    )
     for mount in (
         "infra/monitoring/prometheus",
+        "infra/monitoring/alertmanager",
         "infra/monitoring/tempo/tempo.yml",
         "infra/monitoring/grafana/provisioning",
         "infra/monitoring/grafana/dashboards",
     ):
         assert mount in vols
-    assert {"prometheus_data", "grafana_data", "tempo_data"} <= set(MON_COMPOSE["volumes"])
+    assert {"prometheus_data", "alertmanager_data", "grafana_data", "tempo_data"} <= set(MON_COMPOSE["volumes"])
 
 
 def test_MON_003_grafana_provisioning_points_at_the_prometheus_container_and_the_dashboard_folder():
@@ -211,7 +224,7 @@ def test_MON_003_dashboards_are_valid_cover_the_workbook_tiles_and_use_the_provi
             if p["type"] == "row":
                 continue
             if name == "codeguardian-traceability.json":
-                assert p["datasource"]["uid"] in {"tempo", "elasticsearch"} and p["targets"]
+                assert p["datasource"]["uid"] in {"tempo", "elasticsearch", "prometheus"} and p["targets"]
             else:
                 assert p["datasource"]["uid"] == "prometheus" and p["targets"] and all(t["expr"] for t in p["targets"])
         for link in b["links"]:

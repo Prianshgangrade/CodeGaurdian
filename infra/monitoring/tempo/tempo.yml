@@ -1,4 +1,4 @@
-# Grafana Tempo configuration (monolithic single-binary mode, local storage).
+# Grafana Tempo configuration (monolithic single-binary mode, local storage + service graph / span metrics).
 stream_over_http_enabled: true
 
 server:
@@ -24,3 +24,33 @@ storage:
 compactor:
   compaction:
     block_retention: 336h
+
+metrics_generator:
+  registry:
+    collection_interval: 15s
+    external_labels:
+      source: tempo
+      cluster: codeguardian
+  storage:
+    path: /var/tempo/generator/wal
+    remote_write:
+      - url: http://prometheus:9090/api/v1/write
+        send_exemplars: true
+  processor:
+    span_metrics:
+      dimensions:
+        - cg.node
+        - cg.tool
+        - cg.status
+        - http.request.method
+        - http.route
+    service_graphs:
+      dimensions:
+        - cg.transport
+
+overrides:
+  defaults:
+    metrics_generator:
+      processors:
+        - span-metrics
+        - service-graphs

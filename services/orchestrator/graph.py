@@ -16,6 +16,7 @@ from common.config import Settings
 from common.gate import decide
 from common.logging import bind, get_logger
 from common.mcp_client import McpToolError, ToolClient
+from common.telemetry import get_tracer, span_error
 from common.timeutil import now_iso
 from services.orchestrator.clients.agents import AgentClient, AgentError
 
@@ -180,14 +181,23 @@ def build_graph(deps: GraphDeps, checkpointer: Any = None):
 
         def deco(fn):
             def wrapper(s: ScanState) -> dict:
-                with bind(scan_id=s.get("scan_id")):
+                sid = s.get("scan_id")
+                attrs: dict[str, str] = {"cg.node": name}
+                if sid:
+                    attrs["cg.scan_id"] = str(sid)
+                with (
+                    bind(scan_id=sid),
+                    get_tracer("codeguardian").start_as_current_span(f"graph.{name}", attributes=attrs) as span,
+                ):
                     if s.get("failure"):
                         return {}
                     if deps.clock() > s.get("deadline", float("inf")):
+                        span_error(span, "timeout")
                         return {"failure": {"reason": "timeout", "detail": f"time budget exceeded before {name}"}}
                     try:
                         return fn(s)
                     except Exception as e:  # noqa: BLE001
+                        span_error(span, e)
                         log.warning("node failed", extra={"node": name, "error": f"{type(e).__name__}: {e}"})
                         f = failure_of(e, name)
                         return {"failure": f, "errors": [f"{name}: {f['detail']}"]}
@@ -269,8 +279,15 @@ def build_graph(deps: GraphDeps, checkpointer: Any = None):
         ]
 
     def scan(p: dict) -> dict:  # runs once per file group, in parallel (Send); the payload is `p`, not the whole state
-        with bind(scan_id=p["scan_id"]):
+        sid = p["scan_id"]
+        with (
+            bind(scan_id=sid),
+            get_tracer("codeguardian").start_as_current_span(
+                "graph.scan", attributes={"cg.node": "scan", "cg.scan_id": str(sid), "cg.files": len(p["group"])}
+            ) as span,
+        ):
             if deps.clock() > p.get("deadline", float("inf")):
+                span_error(span, "timeout")
                 return {"failure": {"reason": "timeout", "detail": "time budget exceeded before scan"}}
             try:
                 if p["mode"] == "pr":
@@ -278,16 +295,17 @@ def build_graph(deps: GraphDeps, checkpointer: Any = None):
                         "scanner",
                         "scan_diff",
                         {
-                            "scan_id": p["scan_id"],
+                            "scan_id": sid,
                             "language": "python",
                             "files": [{"path": f, "patch": p["patches"].get(f)} for f in p["group"]],
                         },
                     )
                 else:
                     out = agents.call(
-                        "scanner", "scan_files", {"scan_id": p["scan_id"], "language": "python", "files": p["group"]}
+                        "scanner", "scan_files", {"scan_id": sid, "language": "python", "files": p["group"]}
                     )
             except Exception as e:  # noqa: BLE001
+                span_error(span, e)
                 f = failure_of(e, "scan")
                 return {"failure": f, "errors": [f"scan: {f['detail']}"]}
             keep = ("files_scanned", "files_skipped", "tool_errors", "partial", "usage")
@@ -411,49 +429,62 @@ def build_graph(deps: GraphDeps, checkpointer: Any = None):
         return {"decision": out}
 
     def fail(s: ScanState) -> dict:
-        failure = s.get("failure")
-        if not failure and s.get("report_status") == "defects":  # retries exhausted (route_after_report_check)
-            codes = ", ".join(f"{d['code']}({d.get('finding_id') or '-'})" for d in s.get("report_defects", [])[:10])
-            failure = {"reason": "report_validation_failed", "detail": f"report still invalid after retries: {codes}"}
-        failure = failure or {"reason": "scan_failed", "detail": "unknown"}
-        out: dict = {"failure": failure, "errors": [f"failed: {failure['reason']}: {failure.get('detail', '')}"]}
-        pr = s.get("pr")
-        if s.get("mode") == "pr" and pr:
-            try:  # best effort: leave a failing check on the PR even if an agent is down
-                try:
-                    decision = agents.call(
-                        "pr-gate",
-                        "decide_pr",
-                        {"scan_id": s["scan_id"], "validated_findings": [], "failure": failure, "override": None},
-                    )
-                except Exception:  # noqa: BLE001 - the gate is down: use the same policy function directly (fail closed)
-                    decision = decide([], failure=failure).model_dump()
-                payload = {
-                    "scan_id": s["scan_id"],
-                    "repo": s["repo"],
-                    "pr_number": pr["number"],
-                    "head_sha": pr["head_sha"],
-                    "check_run_id": pr.get("check_run_id"),
-                    "decision": decision,
-                    "findings": [],
-                    "report_links": None,
+        sid = s.get("scan_id")
+        with (
+            bind(scan_id=sid),
+            get_tracer("codeguardian").start_as_current_span(
+                "graph.fail", attributes={"cg.node": "fail", "cg.scan_id": str(sid or "")}
+            ) as span,
+        ):
+            failure = s.get("failure")
+            if not failure and s.get("report_status") == "defects":  # retries exhausted (route_after_report_check)
+                codes = ", ".join(
+                    f"{d['code']}({d.get('finding_id') or '-'})" for d in s.get("report_defects", [])[:10]
+                )
+                failure = {
+                    "reason": "report_validation_failed",
+                    "detail": f"report still invalid after retries: {codes}",
                 }
-                try:
-                    agents.call("pr-gate", "publish_result", payload)
-                except Exception:  # noqa: BLE001
-                    tools.call(
-                        "update_check_run",
-                        repo=s["repo"],
-                        check_run_id=pr["check_run_id"],
-                        conclusion="failure",
-                        title="CodeGuardian AI: Blocked",
-                        summary="; ".join(decision["reasons"]),
-                        annotations=[],
-                    )
-                out["decision"] = decision
-            except Exception as e:  # noqa: BLE001
-                out["errors"].append(f"could not publish failure to the PR: {type(e).__name__}: {e}")
-        return out
+            failure = failure or {"reason": "scan_failed", "detail": "unknown"}
+            span_error(span, f"{failure['reason']}: {failure.get('detail', '')}")
+            out: dict = {"failure": failure, "errors": [f"failed: {failure['reason']}: {failure.get('detail', '')}"]}
+            pr = s.get("pr")
+            if s.get("mode") == "pr" and pr:
+                try:  # best effort: leave a failing check on the PR even if an agent is down
+                    try:
+                        decision = agents.call(
+                            "pr-gate",
+                            "decide_pr",
+                            {"scan_id": s["scan_id"], "validated_findings": [], "failure": failure, "override": None},
+                        )
+                    except Exception:  # noqa: BLE001 - the gate is down: use the same policy function directly (fail closed)
+                        decision = decide([], failure=failure).model_dump()
+                    payload = {
+                        "scan_id": s["scan_id"],
+                        "repo": s["repo"],
+                        "pr_number": pr["number"],
+                        "head_sha": pr["head_sha"],
+                        "check_run_id": pr.get("check_run_id"),
+                        "decision": decision,
+                        "findings": [],
+                        "report_links": None,
+                    }
+                    try:
+                        agents.call("pr-gate", "publish_result", payload)
+                    except Exception:  # noqa: BLE001
+                        tools.call(
+                            "update_check_run",
+                            repo=s["repo"],
+                            check_run_id=pr["check_run_id"],
+                            conclusion="failure",
+                            title="CodeGuardian AI: Blocked",
+                            summary="; ".join(decision["reasons"]),
+                            annotations=[],
+                        )
+                    out["decision"] = decision
+                except Exception as e:  # noqa: BLE001
+                    out["errors"].append(f"could not publish failure to the PR: {type(e).__name__}: {e}")
+            return out
 
     def to_fail_or(nxt: str) -> Callable[[ScanState], str]:
         return lambda s: "fail" if s.get("failure") else nxt

@@ -110,6 +110,7 @@ class Settings(BaseModel):
     a2a_timeout_seconds: int = 120
     a2a_retries: int = 1
     applicationinsights_connection_string: str = ""
+    otel_exporter_otlp_endpoint: str = ""  # OTLP HTTP base URL for self-hosted tracing (e.g. http://tempo:4318)
     port: int = 8000
     metrics_port: int = 9100  # Prometheus scrape port (D20), internal to the compose network; 0 disables it
     store_backend: str = "local"

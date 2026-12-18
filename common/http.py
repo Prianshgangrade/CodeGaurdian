@@ -3,15 +3,18 @@
 from __future__ import annotations
 
 import hmac
+import inspect
 import uuid
 from collections.abc import Callable
 
 from fastapi import FastAPI, Header, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from opentelemetry.trace import SpanKind, Status, StatusCode
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from common.logging import bind, get_logger
+from common.telemetry import extract_trace_context, get_tracer, span_error
 
 
 class ApiError(Exception):
@@ -38,6 +41,9 @@ _CODES = {
 
 
 def create_app(service: str, **kwargs) -> FastAPI:
+    if "telemetry" not in kwargs and "telemetry" in inspect.signature(FastAPI.__init__).parameters:
+        # Request spans are created in request_id_mw (with /health skipped); disable FastAPI's duplicate/health spans.
+        kwargs["telemetry"] = {"tracing": False, "metrics": False, "operation_spans": False}
     app = FastAPI(title=service, docs_url=None, redoc_url=None, openapi_url=None, **kwargs)
     log = get_logger(service)
 
@@ -45,8 +51,34 @@ def create_app(service: str, **kwargs) -> FastAPI:
     async def request_id_mw(request: Request, call_next):
         rid = request.headers.get("X-Request-Id") or str(uuid.uuid4())
         request.state.request_id = rid
-        with bind(request_id=rid):
-            response = await call_next(request)
+        if request.url.path == "/health":
+            with bind(request_id=rid):
+                response = await call_next(request)
+            response.headers["X-Request-Id"] = rid
+            return response
+        parent = extract_trace_context(request.headers)
+        tracer = get_tracer("codeguardian")
+        with (
+            tracer.start_as_current_span(
+                f"http {request.method}",
+                context=parent,
+                kind=SpanKind.SERVER,
+                attributes={"http.request.method": request.method, "cg.request_id": rid},
+            ) as span,
+            bind(request_id=rid),
+        ):
+            try:
+                response = await call_next(request)
+                span.set_attribute("http.response.status_code", response.status_code)
+                if response.status_code >= 500:
+                    span.set_status(Status(StatusCode.ERROR, f"HTTP {response.status_code}"))
+            except Exception as e:
+                span_error(span, e)
+                raise
+            finally:
+                route = getattr(request.scope.get("route"), "path", None) or "unmatched"
+                span.set_attribute("http.route", route)
+                span.update_name(f"{request.method} {route}")
         response.headers["X-Request-Id"] = rid
         return response
 

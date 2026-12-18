@@ -16,11 +16,13 @@ from a2a.client.client_factory import create_client
 from a2a.client.errors import A2AClientError, A2AClientTimeoutError, AgentCardResolutionError
 from a2a.helpers.proto_helpers import get_data_parts, new_data_part
 from a2a.types import a2a_pb2 as pb
+from opentelemetry.trace import SpanKind
 
 from common.a2a_common import plain
 from common.asyncutil import run_sync
 from common.config import Settings
 from common.logging import get_logger, request_id_var
+from common.telemetry import get_tracer, inject_trace_headers, span_error
 from services.orchestrator.clients.agents import AGENTS, AgentError
 
 log = get_logger("orchestrator")
@@ -61,24 +63,35 @@ class A2AAgents:
     async def _once(self, agent: str, skill: str, input: dict) -> dict:
         timeout = float(self.cfg.a2a_timeout_seconds)
         base = self.urls[agent].rstrip("/")
-        headers = {
-            "X-Internal-Key": self.cfg.internal_api_key or "",
-            "X-Request-Id": request_id_var.get() or str(uuid.uuid4()),
-        }
         scan_id = input.get("scan_id") or str(uuid.uuid4())
-        try:
-            async with httpx.AsyncClient(headers=headers, timeout=timeout) as http:
-                return await asyncio.wait_for(self._send(http, base, agent, skill, input, scan_id), timeout)
-        except (TimeoutError, httpx.TransportError, A2AClientTimeoutError) as e:
-            raise _Unreachable(f"{type(e).__name__}: {e}") from e
-        except A2AClientError as e:
-            if (
-                "Network communication error" in str(e)
-                or isinstance(e, AgentCardResolutionError)
-                and e.status_code is None
-            ):
-                raise _Unreachable(str(e)) from e
-            raise AgentError("failed", agent, f"UPSTREAM_FAILED: {e}") from e
+        with get_tracer("codeguardian").start_as_current_span(
+            f"a2a.{agent}.{skill}",
+            kind=SpanKind.CLIENT,
+            attributes={"cg.agent": agent, "cg.skill": skill, "cg.scan_id": scan_id, "cg.mode": "a2a"},
+        ) as span:
+            headers = {
+                "X-Internal-Key": self.cfg.internal_api_key or "",
+                "X-Request-Id": request_id_var.get() or str(uuid.uuid4()),
+            }
+            inject_trace_headers(headers)
+            try:
+                async with httpx.AsyncClient(headers=headers, timeout=timeout) as http:
+                    return await asyncio.wait_for(self._send(http, base, agent, skill, input, scan_id), timeout)
+            except (TimeoutError, httpx.TransportError, A2AClientTimeoutError) as e:
+                span_error(span, e)
+                raise _Unreachable(f"{type(e).__name__}: {e}") from e
+            except A2AClientError as e:
+                span_error(span, e)
+                if (
+                    "Network communication error" in str(e)
+                    or isinstance(e, AgentCardResolutionError)
+                    and e.status_code is None
+                ):
+                    raise _Unreachable(str(e)) from e
+                raise AgentError("failed", agent, f"UPSTREAM_FAILED: {e}") from e
+            except Exception as e:
+                span_error(span, e)
+                raise
 
     async def _send(
         self, http: httpx.AsyncClient, base: str, agent: str, skill: str, input: dict, scan_id: str

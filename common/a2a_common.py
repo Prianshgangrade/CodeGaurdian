@@ -25,6 +25,7 @@ from starlette.requests import Request
 
 from common.http import create_app, error_response
 from common.logging import bind, get_logger
+from common.telemetry import get_tracer, span_error
 
 
 class SkillError(Exception):
@@ -76,11 +77,19 @@ class SkillExecutor(AgentExecutor):
                 skill, inp = datas[0]["skill"], plain(datas[0].get("input") or {})
                 if skill not in self.skills:
                     raise SkillError("VALIDATION_ERROR", f"unknown skill {skill!r}")
-                self.log.info("task started", extra={"skill": skill})
-                out = await asyncio.to_thread(self.run, skill, inp)
-                await up.add_artifact([new_data_part(out)], name="output")
-                await up.complete()
-                self.log.info("task completed", extra={"skill": skill})
+                with get_tracer("codeguardian").start_as_current_span(
+                    f"a2a.skill.{skill}",
+                    attributes={"cg.service": self.service, "cg.skill": skill, "cg.scan_id": context_id or ""},
+                ) as span:
+                    self.log.info("task started", extra={"skill": skill})
+                    try:
+                        out = await asyncio.to_thread(self.run, skill, inp)
+                    except Exception as e:
+                        span_error(span, e)
+                        raise
+                    await up.add_artifact([new_data_part(out)], name="output")
+                    await up.complete()
+                    self.log.info("task completed", extra={"skill": skill})
             except Exception as e:  # noqa: BLE001 - every failure becomes a failed Task, never a crashed server
                 code, message = _error_of(e)
                 self.log.warning("task failed", extra={"code": code, "error": message})

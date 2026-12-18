@@ -11,9 +11,11 @@ from typing import Any, Protocol
 import httpx
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
+from opentelemetry.trace import SpanKind
 
 from common.asyncutil import run_sync
 from common.logging import request_id_var, scan_id_var
+from common.telemetry import get_tracer, inject_trace_headers, span_error
 
 _CODE_RE = re.compile(r"^([A-Z_]+):\s*(.*)$", re.S)
 
@@ -48,15 +50,25 @@ class LocalToolClient:
         if tool not in self.handlers:
             raise McpToolError("BAD_ARGUMENT", f"unknown tool {tool}")
         self.calls.append((tool, args))
-        try:
-            return self.handlers[tool](**args)
-        except McpToolError:
-            raise
-        except Exception as e:  # noqa: BLE001 - same error type as HttpToolClient: tool errors carry (code, detail)
-            code, detail = getattr(e, "code", None), getattr(e, "detail", None)
-            if isinstance(code, str) and code.isupper() and detail is not None:
-                raise McpToolError(code, str(detail)) from e
-            raise
+        attrs = {"cg.tool": tool, "cg.transport": "local"}
+        sid = args.get("scan_id") or scan_id_var.get()
+        if isinstance(sid, str) and sid:
+            attrs["cg.scan_id"] = sid
+        with get_tracer("codeguardian").start_as_current_span(f"mcp.{tool}", attributes=attrs) as span:
+            try:
+                return self.handlers[tool](**args)
+            except McpToolError as e:
+                span.set_attribute("cg.error_code", e.code)
+                span_error(span, e)
+                raise
+            except Exception as e:  # noqa: BLE001 - same error type as HttpToolClient: tool errors carry (code, detail)
+                code, detail = getattr(e, "code", None), getattr(e, "detail", None)
+                if isinstance(code, str) and code.isupper() and detail is not None:
+                    span.set_attribute("cg.error_code", code)
+                    span_error(span, f"{code}: {detail}")
+                    raise McpToolError(code, str(detail)) from e
+                span_error(span, e)
+                raise
 
     def list_tools(self) -> list[str]:
         return sorted(self.handlers)
@@ -83,6 +95,7 @@ class HttpToolClient:
         scan_id = scan_id_var.get() or h.get("X-Scan-Id")
         if scan_id:
             h["X-Scan-Id"] = scan_id
+        inject_trace_headers(h)
         return h
 
     async def _call(self, url: str, tool: str, args: dict, headers: dict[str, str] | None = None) -> dict:
@@ -107,12 +120,25 @@ class HttpToolClient:
     def call(self, tool: str, **args: Any) -> dict:
         if tool not in self.urls:
             raise McpToolError("BAD_ARGUMENT", f"no server configured for tool {tool}")
-        try:
-            return run_sync(self._call(self.urls[tool], tool, args, self._call_headers()))  # ids read in THIS thread
-        except McpToolError:
-            raise
-        except (httpx.HTTPError, OSError, ExceptionGroup) as e:
-            raise McpToolError("UPSTREAM_FAILED", f"{tool}: {type(e).__name__}: {e}") from e
+        attrs = {"cg.tool": tool, "cg.transport": "http"}
+        sid = args.get("scan_id") or scan_id_var.get() or self.headers.get("X-Scan-Id")
+        if isinstance(sid, str) and sid:
+            attrs["cg.scan_id"] = sid
+        with get_tracer("codeguardian").start_as_current_span(
+            f"mcp.{tool}", kind=SpanKind.CLIENT, attributes=attrs
+        ) as span:
+            try:
+                return run_sync(
+                    self._call(self.urls[tool], tool, args, self._call_headers())
+                )  # ids read in THIS thread
+            except McpToolError as e:
+                span.set_attribute("cg.error_code", e.code)
+                span_error(span, e)
+                raise
+            except (httpx.HTTPError, OSError, ExceptionGroup) as e:
+                span.set_attribute("cg.error_code", "UPSTREAM_FAILED")
+                span_error(span, e)
+                raise McpToolError("UPSTREAM_FAILED", f"{tool}: {type(e).__name__}: {e}") from e
 
     def list_tools(self) -> list[str]:
         return sorted(self.urls)

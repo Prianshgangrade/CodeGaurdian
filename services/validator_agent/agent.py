@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextvars
 import os
 import re
 from collections.abc import Callable
@@ -199,9 +200,10 @@ def validate_findings(inp: dict, deps: ValidatorDeps) -> dict:
     usage = {"prompt_tokens": 0, "completion_tokens": 0, "tool_calls": 0}
     cands = inp.get("candidate_findings", [])
     workers = max(1, min(getattr(deps, "workers", 1), len(cands) or 1))
+    ctx = contextvars.copy_context()
     with ThreadPoolExecutor(max_workers=workers) as pool:
         results = list(
-            pool.map(lambda raw: _check_one(raw, scan_id, repository, deps), cands)
+            pool.map(lambda raw: ctx.copy().run(_check_one, raw, scan_id, repository, deps), cands)
         )  # re-raises the first error
     for bucket, item, u in results:
         buckets[bucket].append(item)

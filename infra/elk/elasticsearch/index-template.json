@@ -73,6 +73,15 @@
             },
             "duration_ms": {
               "type": "long"
+            },
+            "kind": {
+              "type": "keyword"
+            },
+            "trace_id": {
+              "type": "keyword"
+            },
+            "span_id": {
+              "type": "keyword"
             }
           }
         }

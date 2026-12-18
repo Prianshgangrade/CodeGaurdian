@@ -1,0 +1,6 @@
+{
+  "cluster": ["monitor"],
+  "indices": [
+    { "names": ["codeguardian-logs-*"], "privileges": ["read", "view_index_metadata"] }
+  ]
+}

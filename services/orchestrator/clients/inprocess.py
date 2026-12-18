@@ -6,6 +6,7 @@ import importlib
 from typing import Any
 
 from common.config import Settings
+from common.telemetry import get_tracer, span_error
 from services.orchestrator.clients.agents import AGENTS, AgentError
 
 _MODULES = {
@@ -36,10 +37,16 @@ class InProcessAgents:
     def call(self, agent: str, skill: str, input: dict) -> dict:
         if agent not in AGENTS or skill not in AGENTS[agent]:
             raise AgentError("failed", agent, f"unknown skill {skill!r}")
-        try:
-            mod, deps = self._load(agent)
-            return mod.run(skill, input, deps)
-        except AgentError:
-            raise
-        except Exception as e:  # noqa: BLE001 - any agent crash is a failed task, never an orchestrator crash
-            raise AgentError("failed", agent, f"{type(e).__name__}: {e}") from e
+        attrs = {"cg.agent": agent, "cg.skill": skill, "cg.mode": "inprocess"}
+        if isinstance(input.get("scan_id"), str) and input["scan_id"]:
+            attrs["cg.scan_id"] = input["scan_id"]
+        with get_tracer("codeguardian").start_as_current_span(f"a2a.{agent}.{skill}", attributes=attrs) as span:
+            try:
+                mod, deps = self._load(agent)
+                return mod.run(skill, input, deps)
+            except AgentError as e:
+                span_error(span, e)
+                raise
+            except Exception as e:  # noqa: BLE001 - any agent crash is a failed task, never an orchestrator crash
+                span_error(span, e)
+                raise AgentError("failed", agent, f"{type(e).__name__}: {e}") from e

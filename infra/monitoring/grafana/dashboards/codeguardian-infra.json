@@ -34,6 +34,12 @@
       "type": "link",
       "url": "/d/codeguardian-infra",
       "icon": "dashboard"
+    },
+    {
+      "title": "Traceability & Logs",
+      "type": "link",
+      "url": "/d/codeguardian-traceability",
+      "icon": "dashboard"
     }
   ],
   "panels": [

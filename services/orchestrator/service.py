@@ -7,6 +7,10 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
+from opentelemetry import trace
+from opentelemetry.context import Context
+from opentelemetry.trace import Link, Status, StatusCode
+
 from common.config import Settings
 from common.http import ApiError
 from common.logging import bind, get_logger
@@ -14,7 +18,7 @@ from common.mcp_client import ToolClient
 from common.memory import FeedbackMemory
 from common.metrics import METRICS, Metrics
 from common.stores import DocStore
-from common.telemetry import ScanTelemetry
+from common.telemetry import ScanTelemetry, get_tracer, span_error
 from common.timeutil import now_iso
 from services.orchestrator.graph import GraphDeps, build_graph, counts_of, total_usage
 from services.orchestrator.runs import RunRecorder
@@ -50,6 +54,14 @@ class OrchestratorService:
         self.metrics = metrics or METRICS
         self.feedback = FeedbackMemory(store)
         self.executor = executor or ThreadPoolExecutor(max_workers=4, thread_name_prefix="scan")
+        self._trigger_links: dict[str, trace.SpanContext] = {}
+
+    def _record_trigger_span(self, scan_id: str) -> None:
+        span = trace.get_current_span()
+        ctx = span.get_span_context()
+        if ctx.is_valid:
+            span.set_attribute("cg.scan_id", scan_id)
+            self._trigger_links[scan_id] = ctx
 
     # ------------------------------------------------------------------ run record
     def _bind(self, scan_id: str, repo: str) -> None:
@@ -87,6 +99,18 @@ class OrchestratorService:
             if v.get("failure") and not fields["errors"]:
                 fields["errors"] = [f"{v['failure']['reason']}: {v['failure'].get('detail', '')}"]
         self.runs.update(scan_id, **fields)
+        usage = total_usage(v)
+        span = trace.get_current_span()
+        if span.is_recording():
+            span.set_attribute("cg.status", fields["status"])
+            span.set_attribute("cg.duration_ms", fields["duration_ms"])
+            span.set_attribute("cg.tokens", int(usage.get("prompt_tokens", 0)) + int(usage.get("completion_tokens", 0)))
+            span.set_attribute("cg.tool_calls", int(usage.get("tool_calls", 0)))
+            span.set_attribute("cg.findings_total", sum(fields["counts"].values()))
+            if fields["decision"]:
+                span.set_attribute("cg.gate_decision", fields["decision"])
+            if fields["status"] == "failed":
+                span.set_status(Status(StatusCode.ERROR, (fields["errors"] or ["scan failed"])[0][:300]))
         try:
             rej = len(v.get("rejected", []))
             self.telemetry.record_scan(
@@ -94,7 +118,7 @@ class OrchestratorService:
                 v.get("mode", "full"),
                 fields["status"],
                 fields["duration_ms"],
-                total_usage(v),
+                usage,
                 fields["counts"],
                 fields["decision"],
                 candidates=len(v.get("validated_findings", [])) + rej,
@@ -108,7 +132,7 @@ class OrchestratorService:
                 v.get("mode", "full"),
                 fields["status"],
                 fields["duration_ms"],
-                total_usage(v),
+                usage,
                 fields["counts"],
                 fields["decision"],
                 candidates=len(v.get("validated_findings", [])) + rej,
@@ -120,12 +144,27 @@ class OrchestratorService:
     def _run(self, scan_id: str, state: dict | None) -> None:
         started = self.clock()
         self.metrics.active.inc()
+        link_ctx = self._trigger_links.pop(scan_id, None)
+        links = [Link(link_ctx)] if link_ctx and link_ctx.is_valid else None
+        run_attrs: dict[str, str] = {"cg.scan_id": scan_id}
+        if state:
+            if state.get("mode"):
+                run_attrs["cg.mode"] = str(state["mode"])
+            if state.get("repo"):
+                run_attrs["cg.repository"] = str(state["repo"])
         try:
-            with bind(scan_id=scan_id):
+            with (
+                get_tracer("codeguardian").start_as_current_span(
+                    "scan.run", context=Context(), links=links, attributes=run_attrs
+                ) as span,
+                bind(scan_id=scan_id),
+            ):
                 try:
                     self.graph.invoke(state, self._config(scan_id))
                     self._finalize(scan_id, started)
                 except Exception as e:  # noqa: BLE001 - last resort: never leave a run `running`
+                    span.set_attribute("cg.status", "failed")
+                    span_error(span, e)
                     log.exception("run crashed", extra={"error_type": type(e).__name__})
                     try:
                         self.runs.update(scan_id, status="failed", errors=[f"crash: {type(e).__name__}: {e}"])
@@ -149,6 +188,7 @@ class OrchestratorService:
         scan_id = str(uuid.uuid4())
         self.runs.create(scan_id, repo, "full", ref)
         self._bind(scan_id, repo)
+        self._record_trigger_span(scan_id)
         state = {
             "scan_id": scan_id,
             "repo": repo,
@@ -164,6 +204,7 @@ class OrchestratorService:
 
     def start_pr(self, repo: str, pr_number: int, head_sha: str, head_clone_url: str, ref: str) -> str:
         scan_id = str(uuid.uuid4())
+        self._record_trigger_span(scan_id)
         try:
             check = self.tools.call(
                 "create_check_run", repo=repo, head_sha=head_sha, name="CodeGuardian AI", status="in_progress"
@@ -199,6 +240,7 @@ class OrchestratorService:
         ov = {"user": user, "reason": reason, "timestamp": now_iso()}
         self.runs.update(scan_id, override=ov, status="running")
         self.graph.update_state(self._config(scan_id), {"override": ov})
+        self._record_trigger_span(scan_id)
         self.executor.submit(self._run, scan_id, None)
         return self.view(scan_id)
 

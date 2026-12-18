@@ -19,6 +19,7 @@ x-common-env: &common-env
   PRGATE_A2A_URL: http://pr-gate-agent:8005
   AGENT_MODE: ${AGENT_MODE:-inprocess}
   UPLOADS_DIR: /uploads
+  OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
 
 services:
   orchestrator:

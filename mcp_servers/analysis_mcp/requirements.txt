@@ -22,3 +22,4 @@ pip-audit==2.10.1
 ruff==0.17.7
 opentelemetry-api==1.45.3
 opentelemetry-sdk==1.45.3
+opentelemetry-exporter-otlp-proto-http==1.45.3

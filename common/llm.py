@@ -9,6 +9,8 @@ from typing import Any, Protocol, TypeVar
 from pydantic import BaseModel
 
 from common.config import Settings
+from common.logging import scan_id_var
+from common.telemetry import get_tracer, span_error
 
 T = TypeVar("T", bound=BaseModel)
 Usage = dict[str, int]  # {"prompt_tokens": n, "completion_tokens": n}
@@ -42,33 +44,45 @@ class AzureLLM:
         return self._model
 
     def structured(self, system: str, user: str, schema: type[T]) -> tuple[T, Usage]:
-        last: Exception | None = None
-        for attempt in range(self.retries + 1):
-            try:
-                runnable = self._chat().with_structured_output(schema, include_raw=True)
-                out = runnable.invoke([("system", system), ("human", user)])
-                if out.get("parsed") is None:
-                    raise LLMError(f"model output did not match {schema.__name__}: {out.get('parsing_error')}")
-                meta = getattr(out.get("raw"), "usage_metadata", None) or {}
-                return out["parsed"], {
-                    "prompt_tokens": int(meta.get("input_tokens", 0)),
-                    "completion_tokens": int(meta.get("output_tokens", 0)),
-                }
-            except LLMError:
-                raise
-            except Exception as e:  # noqa: BLE001 - classify by message/type below
-                last = e
-                msg = str(e).lower()
-                if "temperature" in msg:
-                    # reasoning models take the default temperature only. Several threads may hit this at once, so
-                    # retry (bounded by `retries`) even if another thread already dropped it.
-                    self._temperature, self._model = None, None
-                    continue
-                if type(e).__name__ == "RateLimitError" or "429" in msg:
-                    time.sleep(min(2**attempt, 10))
-                    continue
-                raise LLMError(f"{type(e).__name__}: {e}") from e
-        raise LLMError(f"LLM call failed after retries: {last}")
+        attrs: dict[str, str | int] = {"cg.deployment": self.cfg.chat_deployment, "cg.schema": schema.__name__}
+        sid = scan_id_var.get()
+        if sid:
+            attrs["cg.scan_id"] = sid
+        with get_tracer("codeguardian").start_as_current_span(f"llm.{schema.__name__}", attributes=attrs) as span:
+            last: Exception | None = None
+            for attempt in range(self.retries + 1):
+                try:
+                    runnable = self._chat().with_structured_output(schema, include_raw=True)
+                    out = runnable.invoke([("system", system), ("human", user)])
+                    if out.get("parsed") is None:
+                        raise LLMError(f"model output did not match {schema.__name__}: {out.get('parsing_error')}")
+                    meta = getattr(out.get("raw"), "usage_metadata", None) or {}
+                    usage = {
+                        "prompt_tokens": int(meta.get("input_tokens", 0)),
+                        "completion_tokens": int(meta.get("output_tokens", 0)),
+                    }
+                    span.set_attribute("cg.prompt_tokens", usage["prompt_tokens"])
+                    span.set_attribute("cg.completion_tokens", usage["completion_tokens"])
+                    return out["parsed"], usage
+                except LLMError as e:
+                    span_error(span, e)
+                    raise
+                except Exception as e:  # noqa: BLE001 - classify by message/type below
+                    last = e
+                    msg = str(e).lower()
+                    if "temperature" in msg:
+                        # reasoning models take the default temperature only. Several threads may hit this at once, so
+                        # retry (bounded by `retries`) even if another thread already dropped it.
+                        self._temperature, self._model = None, None
+                        continue
+                    if type(e).__name__ == "RateLimitError" or "429" in msg:
+                        time.sleep(min(2**attempt, 10))
+                        continue
+                    span_error(span, e)
+                    raise LLMError(f"{type(e).__name__}: {e}") from e
+            err = LLMError(f"LLM call failed after retries: {last}")
+            span_error(span, err)
+            raise err
 
 
 class FakeLLM:

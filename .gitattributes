@@ -1,3 +1,4 @@
-# shell scripts and the ELK config run inside Linux containers: always LF
+# shell scripts and container configs run inside Linux containers: always LF
 *.sh text eol=lf
 infra/elk/** text eol=lf
+infra/monitoring/** text eol=lf

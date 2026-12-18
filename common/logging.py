@@ -12,6 +12,8 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from datetime import UTC, datetime
 
+from opentelemetry import trace
+
 request_id_var: ContextVar[str | None] = ContextVar("request_id", default=None)
 scan_id_var: ContextVar[str | None] = ContextVar("scan_id", default=None)
 
@@ -75,6 +77,10 @@ class JsonFormatter(_logging.Formatter):
             "request_id": request_id_var.get(),
             "scan_id": scan_id_var.get(),
         }
+        ctx = trace.get_current_span().get_span_context()
+        if ctx.is_valid:
+            doc["trace_id"] = f"{ctx.trace_id:032x}"
+            doc["span_id"] = f"{ctx.span_id:016x}"
         for k, v in record.__dict__.items():
             if k not in _RESERVED and k not in doc:
                 if isinstance(v, str):

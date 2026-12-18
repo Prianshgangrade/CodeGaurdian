@@ -1,9 +1,11 @@
-# Optional monitoring stack (D20): Prometheus + Grafana + cAdvisor + node-exporter. Use together with the main file:
+# Optional monitoring stack (D20): Prometheus + Grafana + Tempo + cAdvisor + node-exporter. Use together with the main file:
 #   docker compose -f docker-compose.yml -f docker-compose.monitoring.yml up -d --build
-# Set GRAFANA_ADMIN_PASSWORD in .env first. Rule: only the orchestrator has external ingress, so Grafana (3000) and Prometheus (9090)
-# listen on the VM's loopback only. Reach them with an SSH tunnel:  ssh -L 3000:localhost:3000 -L 9090:localhost:9090 <user>@<vm>
-# then open http://localhost:3000 (log in as admin). To publish Grafana anyway set GRAFANA_BIND=0.0.0.0 in .env and restrict
-# port 3000 in the cloud firewall to your own IP. The orchestrator's metrics port (9100) is only reachable inside the compose network.
+# Set GRAFANA_ADMIN_PASSWORD in .env first (and OTEL_EXPORTER_OTLP_ENDPOINT=http://tempo:4318 for distributed traces).
+# Rule: only the orchestrator has external ingress, so Grafana (3001->3000) and Prometheus (9091->9090) listen on the VM's loopback only.
+# Reach them with an SSH tunnel:  ssh -L 3001:localhost:3001 -L 9091:localhost:9091 <user>@<vm>
+# then open http://localhost:3001 (log in as admin). Override GRAFANA_PORT / PROMETHEUS_PORT in .env if needed.
+# To publish Grafana anyway set GRAFANA_BIND=0.0.0.0 in .env and restrict that port in the cloud firewall to your own IP.
+# The orchestrator's metrics port (9100) and Tempo (3200/4317/4318) are internal only.
 # Dashboards live in infra/monitoring/grafana/dashboards.
 services:
   prometheus:
@@ -13,9 +15,18 @@ services:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.path=/prometheus
       - --storage.tsdb.retention.time=${PROMETHEUS_RETENTION:-15d}
-    ports: ["127.0.0.1:9090:9090"]
+    ports: ["127.0.0.1:${PROMETHEUS_PORT:-9091}:9090"]
     volumes: ["./infra/monitoring/prometheus:/etc/prometheus:ro", "prometheus_data:/prometheus"]
     depends_on: [orchestrator, cadvisor, node-exporter]
+
+  tempo:                          # OTLP HTTP (:4318) trace collector and query API (:3200) for Grafana
+    image: grafana/tempo:2.10.11
+    restart: unless-stopped
+    command: ["-config.file=/etc/tempo.yaml"]
+    expose: ["3200", "4317", "4318"]
+    volumes:
+      - ./infra/monitoring/tempo/tempo.yml:/etc/tempo.yaml:ro
+      - tempo_data:/var/tempo
 
   grafana:
     image: grafana/grafana:13.3.3
@@ -23,17 +34,18 @@ services:
     environment:
       GF_SECURITY_ADMIN_USER: admin
       GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD in .env}"
+      ELK_SERVICE_PASSWORD: "${ELK_SERVICE_PASSWORD:-}"
       GF_USERS_ALLOW_SIGN_UP: "false"
       GF_AUTH_ANONYMOUS_ENABLED: "false"
       GF_ANALYTICS_REPORTING_ENABLED: "false"
       GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
       GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/codeguardian-overview.json
-    ports: ["${GRAFANA_BIND:-127.0.0.1}:3000:3000"]
+    ports: ["${GRAFANA_BIND:-127.0.0.1}:${GRAFANA_PORT:-3001}:3000"]
     volumes:
       - ./infra/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./infra/monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
       - grafana_data:/var/lib/grafana
-    depends_on: [prometheus]
+    depends_on: [prometheus, tempo]
 
   cadvisor:                       # per-container resource usage; reads the Docker host, so it needs these mounts
     image: ghcr.io/google/cadvisor:v0.61.1
@@ -59,3 +71,4 @@ services:
 volumes:
   prometheus_data: {}
   grafana_data: {}
+  tempo_data: {}

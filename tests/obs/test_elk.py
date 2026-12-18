@@ -179,13 +179,14 @@ def test_ELK_003_setup_scripts_and_files_exist_and_match_the_compose_mounts():
     kb_script = (ELK / "setup" / "kibana-setup.sh").read_text(encoding="utf-8")
     assert "\r" not in es_script and "\r" not in kb_script  # LF: they run inside Linux containers
     assert (ROOT / ".gitattributes").read_text(encoding="utf-8").count("eol=lf") >= 2
-    for rel in ("ilm-policy.json", "index-template.json", "role-writer.json"):
+    for rel in ("ilm-policy.json", "index-template.json", "role-writer.json", "role-reader.json"):
         json.loads((ELK / "elasticsearch" / rel).read_text(encoding="utf-8").replace("__RETENTION_DAYS__", "14"))
         assert rel in es_script
     for needle in (
         "/_ilm/policy/codeguardian-logs",
         "/_index_template/codeguardian-logs",
         "codeguardian_writer",
+        "codeguardian_reader",
         "kibana_system",
     ):
         assert needle in es_script, needle
